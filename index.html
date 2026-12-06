@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Island Test">
+<meta name="theme-color" content="#0f2a2e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Island Test</title>
+<style>
+:root{--bg:#0f2a2e;--card:#163a40;--ink:#f3efe6;--mut:#a9c2bf;--acc:#f2b84b;--ok:#6fd39a;--bad:#ff7a7a}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{padding:16px 18px 6px}h1{font-size:22px;margin:0}header p{margin:4px 0 0;color:var(--mut);font-size:14px}
+main{display:grid;gap:14px;padding:12px;max-width:1100px;margin:auto}
+@media(min-width:820px){main{grid-template-columns:1.2fr 1fr}.wide{grid-column:1/-1}}
+.card{background:var(--card);border-radius:16px;padding:14px}
+.card h2{font-size:16px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}
+.st{font-size:12px;padding:2px 8px;border-radius:99px;background:#0003;color:var(--mut)}
+.st.ok{color:#08321c;background:var(--ok)}.st.bad{color:#3a0505;background:var(--bad)}
+button{font:inherit;border:0;border-radius:12px;padding:10px 14px;background:var(--acc);color:#2a1c00;font-weight:600;margin:4px 4px 0 0}
+button.g{background:#ffffff1a;color:var(--ink)}
+video{width:100%;border-radius:12px;background:#000;display:block}
+.lines{margin-top:10px}.ln{padding:6px 8px;border-radius:8px;color:var(--mut)}.ln.on{background:#ffffff12;color:var(--ink)}
+.w.sp{color:var(--acc)}
+.gap{display:inline-block;min-width:70px;border-bottom:2px solid var(--acc)}
+input{font:inherit;padding:8px 10px;border-radius:10px;border:0;width:140px}
+.meter{height:10px;background:#0004;border-radius:99px;overflow:hidden;margin:8px 0}.meter i{display:block;height:100%;width:0;background:var(--ok);transition:width .05s}
+.small{font-size:13px;color:var(--mut)}
+pre{white-space:pre-wrap;background:#0004;padding:10px;border-radius:10px;font-size:12px;max-height:240px;overflow:auto}
+.wrong{color:var(--bad);text-decoration:line-through;font-size:.8em;margin-left:4px}
+</style>
+</head>
+<body>
+<header><h1>Island Test</h1><p>Can an iPhone or iPad run our app from the website? Try each box, then tap “Copy report”.</p></header>
+<main>
+
+<section class="card">
+  <h2>1. Watch <span class="st" id="s-video">not tested</span></h2>
+  <video id="v" src="clip.mp4" playsinline controls preload="auto"></video>
+  <div>
+    <button class="g" data-sp="0.75">0.75×</button><button class="g" data-sp="1">1×</button>
+    <button class="g" id="back5">−5 s</button><button class="g" id="loop">A–B loop line 2</button>
+  </div>
+  <div class="lines" id="lines"></div>
+</section>
+
+<section class="card">
+  <h2>2. Gap-fill <span class="st" id="s-gap">not tested</span></h2>
+  <p>Claire: “Could I have some <span class="gap" id="gapview"></span> instead?”</p>
+  <input id="gapin" autocomplete="off" autocapitalize="off" placeholder="type here"><button id="gapcheck">Check</button>
+  <p class="small" id="gapres"></p>
+</section>
+
+<section class="card">
+  <h2>3. Microphone <span class="st" id="s-mic">not tested</span></h2>
+  <p class="small">Say: “Could I have some water instead?”</p>
+  <div class="meter"><i id="lvl"></i></div>
+  <button id="rec">Record 5 s</button><button class="g" id="play" disabled>Play it back</button>
+  <p class="small" id="micinfo"></p>
+</section>
+
+<section class="card">
+  <h2>4. Speech recognition <span class="st" id="s-asr">not tested</span></h2>
+  <button id="asr">Listen</button>
+  <p class="small" id="asrres"></p>
+</section>
+
+<section class="card">
+  <h2>5. Saved on device <span class="st" id="s-store">not tested</span></h2>
+  <p id="visits"></p>
+  <button class="g" id="persist">Ask to keep data</button>
+  <p class="small" id="storeinfo"></p>
+</section>
+
+<section class="card">
+  <h2>6. Install and offline <span class="st" id="s-inst">not tested</span></h2>
+  <p id="instinfo"></p>
+  <p class="small">Safari: Share → Add to Home Screen. Then open it from the Home Screen, turn on Airplane Mode and open it again.</p>
+</section>
+
+<section class="card wide">
+  <h2>Report</h2>
+  <button id="copy">Copy report</button>
+  <pre id="report"></pre>
+</section>
+</main>
+
+<script>
+const R = {}; // results
+const log = (k, v, ok) => { R[k] = v; const s = document.getElementById('s-' + k); if (s && ok !== undefined) { s.textContent = ok ? 'works' : 'problem'; s.className = 'st ' + (ok ? 'ok' : 'bad'); } render(); };
+function render(){
+  const ua = navigator.userAgent;
+  document.getElementById('report').textContent =
+    'Device: ' + ua + '\nScreen: ' + screen.width + 'x' + screen.height + ' @' + devicePixelRatio +
+    '\nStandalone: ' + isStandalone() + '\nTime: ' + new Date().toString() + '\n\n' +
+    Object.entries(R).map(([k, v]) => k + ': ' + v).join('\n');
+}
+function isStandalone(){ return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; }
+
+// 1. Video + karaoke
+const LINES = [
+  {s:0.0, e:6.5, who:'Claire', t:"Oh, hi. Sorry, I'm so tired. The baby kicks all the time."},
+  {s:7.5, e:16.8, who:'Claire', t:"That's so kind of you. But I can't have coffee. The baby, you know. Could I have some water instead?"},
+  {s:17.8, e:20.3, who:'Claire', t:"Thank you. You're an angel."}
+];
+const v = document.getElementById('v'), box = document.getElementById('lines');
+LINES.forEach((l, i) => {
+  const d = document.createElement('div'); d.className = 'ln'; d.id = 'ln' + i;
+  d.innerHTML = '<b>' + l.who + ':</b> ' + l.t.split(' ').map(w => '<span class="w">' + w + '</span>').join(' ');
+  d.onclick = () => { v.currentTime = l.s; v.play(); };
+  box.appendChild(d);
+});
+let loopOn = false, played = false;
+v.addEventListener('timeupdate', () => {
+  const t = v.currentTime;
+  LINES.forEach((l, i) => {
+    const d = document.getElementById('ln' + i), on = t >= l.s && t < l.e + 0.5;
+    d.classList.toggle('on', on);
+    const ws = d.querySelectorAll('.w'), n = ws.length;
+    ws.forEach((w, j) => w.classList.toggle('sp', on && t >= l.s + (l.e - l.s) * j / n));
+  });
+  if (loopOn && t > LINES[1].e + 0.3) v.currentTime = LINES[1].s;
+  // auto-pause before the gap-fill answer line
+  if (!played && t > 15.6 && t < 16.2 && !loopOn) { played = true; v.pause(); document.getElementById('gapin').focus(); }
+});
+v.addEventListener('playing', () => log('video', 'plays inline, karaoke ok (watch if words light up in time)', true));
+v.addEventListener('error', () => log('video', 'error ' + (v.error && v.error.code), false));
+document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { v.playbackRate = +b.dataset.sp; R.speed = 'set to ' + b.dataset.sp + ' (does the voice sound natural?)'; render(); });
+document.getElementById('back5').onclick = () => v.currentTime = Math.max(0, v.currentTime - 5);
+document.getElementById('loop').onclick = e => { loopOn = !loopOn; e.target.textContent = loopOn ? 'Stop loop' : 'A–B loop line 2'; if (loopOn) { v.currentTime = LINES[1].s; v.play(); } };
+
+// 2. Gap-fill
+document.getElementById('gapcheck').onclick = () => {
+  const a = document.getElementById('gapin').value.trim().toLowerCase();
+  const ok = a === 'water';
+  document.getElementById('gapview').innerHTML = '<b>water</b>' + (ok || !a ? '' : '<span class="wrong">' + a.replace(/</g,'') + '</span>');
+  document.getElementById('gapres').textContent = 'Now listen again.';
+  v.currentTime = LINES[1].s + 6.2; v.play();
+  log('gap', 'keyboard + check + replay ok (answer: ' + (a || 'empty') + ')', true);
+};
+
+// 3. Mic
+let blob = null;
+document.getElementById('rec').onclick = async () => {
+  const info = document.getElementById('micinfo');
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const an = ctx.createAnalyser(); ctx.createMediaStreamSource(stream).connect(an);
+    const buf = new Uint8Array(an.fftSize); let peak = 0;
+    const tick = () => { an.getByteTimeDomainData(buf); let m = 0; buf.forEach(x => m = Math.max(m, Math.abs(x - 128))); peak = Math.max(peak, m); document.getElementById('lvl').style.width = Math.min(100, m * 1.6) + '%'; if (stream.active) requestAnimationFrame(tick); };
+    tick();
+    const mime = ['audio/mp4', 'audio/webm', ''].find(t => !t || (window.MediaRecorder && MediaRecorder.isTypeSupported(t)));
+    const mr = new MediaRecorder(stream, mime ? {mimeType: mime} : undefined); const chunks = [];
+    mr.ondataavailable = e => chunks.push(e.data);
+    mr.onstop = () => { blob = new Blob(chunks, {type: mr.mimeType}); stream.getTracks().forEach(t => t.stop()); ctx.close();
+      document.getElementById('play').disabled = false;
+      info.textContent = 'Recorded ' + Math.round(blob.size / 1024) + ' KB, ' + mr.mimeType + ', peak level ' + peak;
+      log('mic', 'records (' + mr.mimeType + ', ' + Math.round(blob.size / 1024) + ' KB, peak ' + peak + ')', peak > 5); };
+    info.textContent = 'Recording… speak now'; mr.start(); setTimeout(() => mr.stop(), 5000);
+  } catch (e) { info.textContent = 'Error: ' + e.name + ' ' + e.message; log('mic', 'FAILED ' + e.name + ': ' + e.message, false); }
+};
+document.getElementById('play').onclick = () => { const a = new Audio(URL.createObjectURL(blob)); a.play(); R.mic_playback = 'tried (did you hear yourself?)'; render(); };
+
+// 4. Speech recognition
+document.getElementById('asr').onclick = () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, out = document.getElementById('asrres');
+  if (!SR) { out.textContent = 'Not available here.'; return log('asr', 'not available', false); }
+  const r = new SR(); r.lang = 'en-US'; r.interimResults = true;
+  r.onresult = e => { const t = [...e.results].map(x => x[0].transcript).join(' '); out.textContent = t; R.asr_text = t; render(); };
+  r.onerror = e => { out.textContent = 'Error: ' + e.error; log('asr', 'error ' + e.error, false); };
+  r.onend = () => { if (R.asr_text) log('asr', 'works', true); };
+  out.textContent = 'Listening… say the Claire line'; r.start();
+};
+
+// 5. Storage (IndexedDB)
+const req = indexedDB.open('island-test', 1);
+req.onupgradeneeded = () => req.result.createObjectStore('kv');
+req.onsuccess = () => {
+  const db = req.result, tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv'), g = st.get('visits');
+  g.onsuccess = () => { const n = (g.result || 0) + 1; st.put(n, 'visits');
+    document.getElementById('visits').textContent = 'Opened ' + n + ' time(s) on this device.';
+    log('store', 'IndexedDB ok, visits=' + n + (n > 1 ? ' (kept between opens)' : ' (open again later to check)'), true); };
+};
+req.onerror = () => log('store', 'IndexedDB FAILED', false);
+async function est(){ if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); const p = navigator.storage.persisted ? await navigator.storage.persisted() : '?';
+  document.getElementById('storeinfo').textContent = 'Quota ~' + Math.round(e.quota / 1048576) + ' MB, used ' + Math.round(e.usage / 1048576) + ' MB, persistent: ' + p;
+  R.quota = Math.round(e.quota / 1048576) + ' MB, persistent ' + p; render(); } }
+est();
+document.getElementById('persist').onclick = async () => { const ok = navigator.storage && navigator.storage.persist ? await navigator.storage.persist() : 'n/a'; R.persist_request = ok; est(); };
+
+// 6. Install + offline
+const ii = document.getElementById('instinfo');
+if (isStandalone()) { ii.textContent = 'Opened from the Home Screen ✓'; log('inst', 'standalone' + (navigator.onLine ? ', online' : ', OFFLINE and still loaded ✓'), true); }
+else ii.textContent = 'Opened in the browser (not installed yet).';
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => { R.sw = 'registered'; render(); }).catch(e => { R.sw = 'failed ' + e.message; render(); });
+else { R.sw = 'not supported'; }
+
+document.getElementById('copy').onclick = async () => { const t = document.getElementById('report').textContent;
+  try { await navigator.clipboard.writeText(t); document.getElementById('copy').textContent = 'Copied ✓'; } catch (e) { alert('Select the text and copy it.'); } };
+render();
+</script>
+</body>
+</html>
