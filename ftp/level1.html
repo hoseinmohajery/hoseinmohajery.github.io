@@ -39,6 +39,10 @@ textarea,input{width:100%;border-radius:14px;border:2px solid #e3d6c3;background
 textarea{min-height:74px}
 .small{background:#1d2a36;color:#fff;border:0;border-radius:12px;padding:10px 16px;font-size:.95em;margin:8px 6px 0 0}
 .link{background:none;border:0;color:#8a7a66;text-decoration:underline;font-size:.85em;margin-top:8px}
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;width:min(520px,92%);display:flex;gap:10px}
+.nav button.go{position:static;transform:none;flex:1;width:auto}
+button.back{background:#fff;border:2px solid #d9c9b2;color:#22303c;border-radius:16px;padding:0 18px;font-size:1em;font-weight:600}
+button.back:disabled{opacity:.35}
 </style></head><body><div class="wrap">
 <div class="brand">🔍 Find the Pattern</div>
 <div class="lv"><button class="on" style="pointer-events:none">Level 1</button></div>
@@ -105,9 +109,10 @@ textarea{min-height:74px}
 <p class="sub">Prototype only: real film clips replace the ▶ placeholders.</p>
 </section>
 
-<button class="go" id="go">Next</button>
+<div class="nav"><button class="back" id="back">‹ Back</button><button class="go" id="go">Next</button></div>
 </div>
 <script>
+var maxDone=0;
 const M=[
  {t:"4:40",who:"Jack, to two passengers",parts:[["Get","get"],["him","per"],["out of here.","pla"]]},
  {t:"4:40",who:"Jack",parts:[["Get","get"],["him","per"],["away from the engine.","pla"]]},
@@ -161,7 +166,8 @@ tiles.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{if(b.classList.contain
   if(built.length==3){fb.textContent="Perfect: Get him away from the wasp!";go.disabled=false}else fb.textContent=""}
  else{fb.innerHTML=t[1]=="x"?`<span class="wrong">Get he</span> → after get, we say <b>him</b>.`:"Not yet. What comes after the person?"}});
 function show(){steps.forEach((s,i)=>s.classList.toggle('on',i==cur));[...dots.children].forEach((d,i)=>d.classList.toggle('on',i<=cur));
- go.disabled=[0,1,2,5].includes(cur);go.textContent=cur==steps.length-1?"Start again":"Next";window.scrollTo(0,0)}
-go.onclick=()=>{if(cur==steps.length-1){location.reload();return}cur++;show()};
+ go.disabled=cur<maxDone?false:[0,1,2,5].includes(cur);document.getElementById('back').disabled=cur==0;go.textContent=cur==steps.length-1?"Start again":"Next";window.scrollTo(0,0)}
+document.getElementById('back').onclick=()=>{if(cur>0){cur--;show();go.disabled=false}};
+go.onclick=()=>{if(cur==steps.length-1){location.reload();return}cur++;maxDone=Math.max(maxDone,cur);show()};
 setLevel();
 </script></body></html>

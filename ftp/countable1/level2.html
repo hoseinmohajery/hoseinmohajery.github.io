@@ -54,7 +54,30 @@ textarea{min-height:74px}
 .q .ch{display:inline-block;margin:6px 8px 0 0}.q button{background:#f6efe4;border:2px solid #e3d6c3;border-radius:12px;padding:8px 14px;font-size:1em;color:#22303c}
 .q button.ok{background:#3b9e74;color:#fff;border-color:#3b9e74}.q button.no{text-decoration:line-through;color:#d0392b;border-color:#e0614f}
 .q input{margin-top:8px}
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;width:min(520px,92%);display:flex;gap:10px}
+.nav button.go{position:static;transform:none;flex:1;width:auto}
+button.back{background:#fff;border:2px solid #d9c9b2;color:#22303c;border-radius:16px;padding:0 18px;font-size:1em;font-weight:600}
+button.back:disabled{opacity:.35}
+.corner{position:fixed;top:12px;right:12px;background:#fff;border:2px solid #c8873a;color:#8a5a1f;border-radius:20px;padding:6px 11px;font-size:.78em;font-weight:700;z-index:5;box-shadow:0 2px 8px rgba(80,60,30,.12)}
+.modal{display:none;position:fixed;inset:0;background:rgba(29,42,54,.45);z-index:10;align-items:flex-end;justify-content:center}
+.modal.on{display:flex}
+.sheet{background:#fbf6ee;width:min(560px,100%);max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 18px 28px}
+.snd{display:grid;grid-template-columns:70px 1fr;gap:8px;align-items:center;background:#fff;border:1px solid #eadfce;border-radius:14px;padding:10px;margin:8px 0}
+.snd .ipa{font-family:Georgia,serif;font-size:1.4em;text-align:center;color:#b3412f;font-weight:700}
+.snd small{color:#8a7a66}
 </style></head><body><div class="wrap">
+<button class="corner" id="corner">🎧 Say &amp; write -s</button>
+<div class="modal" id="modal"><div class="sheet">
+<div class="brand">🎧 Side lesson</div>
+<h2>How do we say and write -s?</h2>
+<div class="task">The <b>-s</b> has three sounds. Your mouth decides. Say each word out loud.</div>
+<div class="snd"><div class="ipa">/s/</div><div><b>cups, boats, maps</b><br><small>After p, t, k, f: a quiet hiss, like a snake.</small></div></div>
+<div class="snd"><div class="ipa">/z/</div><div><b>shoes, pills, bottles</b><br><small>After most sounds: a buzz, like a bee. Most plurals sound like this.</small></div></div>
+<div class="snd"><div class="ipa">/ɪz/</div><div><b>suitcases, boxes, bushes</b><br><small>After s, z, sh, ch, x: one extra syllable. suit-ca-<b>ses</b></small></div></div>
+<h2 style="font-size:1.1em;margin-top:16px">Writing it</h2>
+<div class="card" style="margin:6px 0">box → box<b>es</b>, bush → bush<b>es</b><br>berry → berr<b>ies</b><br>knife → kni<b>ves</b> <small>(Locke's suitcase full of knives!)</small></div>
+<button class="small" id="closem" style="width:100%;margin-top:10px">Back to the round</button>
+</div></div>
 <div class="brand">🔍 Find the Pattern</div>
 <div class="path">Countable &amp; Uncountable <i class="on">1</i><i>2</i><i>3</i><i>4</i><i>5</i></div>
 <div class="lv"><button class="on" style="pointer-events:none">Level 2+</button></div>
@@ -95,6 +118,7 @@ textarea{min-height:74px}
 <div class="card"><div class="pic">🧳 🧳 🧳</div><b>You can count it</b> (1, 2, 3 ...)? Then it can end in <b>-s</b>.<br><br><i>one suitcase → twenty suitcases<br>one shoe → better shoes<br>one pill → those pills</i></div>
 <div class="card"><div class="pic">💧 🍞</div><b>You can't count it?</b> Then it never ends in -s.<br><br><i>I need that water.<br>What about the rest of the food?</i><br><br><span class="wrong">two waters</span> → <b>water</b></div>
 <div class="card"><div class="pic">🧳 = 🧳?</div><b>A surprise!</b> Suitcases and luggage are the same things. But <b>suitcases</b> can be counted and <b>luggage</b> can't.<br><br><i>I looked through 20 suitcases.<br>Help me go through the luggage.</i><br><br><span class="wrong">20 luggages</span> → <b>20 suitcases</b></div>
+<div class="card"><div class="pic">🐟 👨‍👩‍👧</div><b>Watch out!</b> A few words can be counted, but they don't take -s. They change in other ways:<br><br><i>one person → two <b>people</b><br>one child → two <b>children</b><br>one man → two <b>men</b><br>one fish → two <b>fish</b> (Episode 4: <i>"Ocean's full of fish."</i>)</i><br><br><span class="wrong">two persons, two childs</span> → <b>two people, two children</b></div>
 </section>
 
 <section class="step">
@@ -125,9 +149,10 @@ textarea{min-height:74px}
 <p class="sub">Prototype: real film clips replace the ▶ placeholders.</p>
 </section>
 
-<button class="go" id="go">Next</button>
+<div class="nav"><button class="back" id="back">‹ Back</button><button class="go" id="go">Next</button></div>
 </div>
 <script>
+var maxDone=0;
 const level=2;
 const M=[
  {ep:"Episode 1 · 24:24",l:["Well, you're gonna need better ",["shoes","c"],"."]},
@@ -189,7 +214,12 @@ document.querySelectorAll('#say .q').forEach(q=>{const s=S[q.dataset.i],fb=docum
  if(level==1)q.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.v==s[1]){b.classList.add('ok');good()}else{b.classList.add('no');fb.textContent=s[1]=="water"||s[1]=="food"?"Can you count it?":"How many? More than one?"}});
  else{const inp=q.querySelector('input');q.querySelector('button').onclick=()=>{const v=inp.value.trim().toLowerCase();if(v==s[1]){inp.style.borderColor='#3b9e74';good()}else{inp.style.borderColor='#e0614f';fb.innerHTML=v?`<span class="wrong">${v}</span> Can you count it?`:""}}}});
 function show(){steps.forEach((s,i)=>s.classList.toggle('on',i==cur));[...dots.children].forEach((d,i)=>d.classList.toggle('on',i<=cur));
- go.disabled=[0,1,2,5,6].includes(cur);go.textContent=cur==steps.length-1?"Start again":"Next";window.scrollTo(0,0)}
-go.onclick=()=>{if(cur==steps.length-1){location.reload();return}cur++;show()};
+ go.disabled=cur<maxDone?false:[0,1,2,5,6].includes(cur);document.getElementById('back').disabled=cur==0;go.textContent=cur==steps.length-1?"Start again":"Next";window.scrollTo(0,0)}
+document.getElementById('back').onclick=()=>{if(cur>0){cur--;show();go.disabled=false}};
+
+document.getElementById('corner').onclick=()=>document.getElementById('modal').classList.add('on');
+document.getElementById('closem').onclick=()=>document.getElementById('modal').classList.remove('on');
+document.getElementById('modal').onclick=e=>{if(e.target.id=='modal')e.target.classList.remove('on')};
+go.onclick=()=>{if(cur==steps.length-1){location.reload();return}cur++;maxDone=Math.max(maxDone,cur);show()};
 show();
 </script></body></html>
