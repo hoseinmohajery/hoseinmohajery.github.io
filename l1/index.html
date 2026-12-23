@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lesson 1 · Level 1</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#fbf7ef;color:#1b2a41;font-size:18px;line-height:1.45}
+#top{position:sticky;top:0;background:#1b2a41;color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;z-index:5}
+#top .part{font-size:13px;opacity:.8}
+#top .title{font-weight:700;font-size:16px}
+#bar{height:5px;background:#33465f}#bar i{display:block;height:5px;background:#f2a900;width:0;transition:width .3s}
+main{max-width:640px;margin:0 auto;padding:14px 14px 120px}
+.task{background:#fff4d6;border:3px solid #f2a900;border-radius:14px;padding:12px 14px;margin:6px 0 14px;font-size:19px}
+.task b{font-size:20px}
+.task .lab{display:block;font-size:13px;font-weight:800;letter-spacing:.05em;color:#8a5d00;margin-bottom:3px}
+.card{background:#fff;border-radius:14px;padding:12px 14px;margin:10px 0;box-shadow:0 1px 4px #0002}
+.goal{font-size:22px;font-weight:800;text-decoration:underline;text-decoration-color:#f2a900;text-decoration-thickness:4px;text-underline-offset:6px;margin:6px 0 14px}
+h2{font-size:22px;margin:4px 0 4px}
+.brand{font-weight:800;color:#1a4d7a;font-size:15px}
+img.pic{width:100%;border-radius:14px;display:block;margin:6px 0}
+button{font:inherit;border:0;border-radius:12px;padding:12px 14px;cursor:pointer}
+.play{background:#1a4d7a;color:#fff;font-weight:700;min-width:54px}
+.play.playing{background:#f2a900;color:#1b2a41}
+.opt{display:block;width:100%;text-align:left;background:#fff;border:2px solid #c9d3e0;margin:8px 0;font-size:18px}
+.opt:disabled{opacity:1;color:#1b2a41}
+.opt.ok{border-color:#2e7d32;background:#e8f5e9}
+.opt.bad{border-color:#c62828;color:#c62828;text-decoration:line-through;text-decoration-thickness:2px}
+.opt[disabled]{cursor:default}
+.line{display:flex;gap:8px;align-items:center;margin:6px 0}
+.who{font-size:13px;font-weight:800;color:#6b7a90;min-width:74px}
+.say{font-size:19px}
+.fb{margin:10px 0;padding:10px 12px;border-radius:12px;font-weight:600}
+.fb.good{background:#e8f5e9;color:#1b5e20}.fb.try{background:#fdecea;color:#b71c1c}
+input.gap{font:inherit;font-size:19px;width:110px;padding:4px 6px;border:0;border-bottom:3px solid #1a4d7a;background:#eef3fa;border-radius:6px}
+input.txt{font:inherit;width:100%;padding:12px;border:2px solid #c9d3e0;border-radius:12px}
+.wrong{color:#c62828;text-decoration:line-through;font-size:15px}
+.small{font-size:14px;color:#56657a}
+.chip{display:inline-block;padding:6px 10px;border-radius:10px;margin:3px;background:#eef3fa;border:2px solid #c9d3e0}
+.word{display:inline-block;padding:4px 8px;margin:3px;border:2px solid #1a4d7a;border-radius:8px;background:#fff}
+.stepper{display:flex;align-items:center;gap:14px;margin:10px 0}
+.stepper button{background:#1a4d7a;color:#fff;font-size:24px;width:56px}
+.stepper .n{font-size:32px;font-weight:800;min-width:40px;text-align:center}
+.c-greet{background:#dbe9ff;border-radius:6px;padding:0 4px}
+.c-ans{background:#d6f5dc;border-radius:6px;padding:0 4px}
+.c-thx{background:#ffe9b3;border-radius:6px;padding:0 4px}
+.tagai{font-size:12px;font-weight:800;color:#7b1fa2;background:#f3e5f5;border-radius:8px;padding:2px 8px}
+#nav{position:fixed;bottom:0;left:0;right:0;background:#fffdf8;border-top:1px solid #ddd;padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:space-between;max-width:640px;margin:0 auto}
+#back{background:#e6eaf0;color:#1b2a41}
+#next{background:#2e7d32;color:#fff;font-weight:800;flex:1}
+#next[disabled]{background:#b9c4b9}
+.rec{background:#c62828;color:#fff;font-weight:700}
+.rec.on{background:#7f0000}
+.chatme{background:#e8f5e9;border-radius:12px;padding:8px 12px;margin:6px 0 6px 40px}
+.chatai{background:#fff;border-radius:12px;padding:8px 12px;margin:6px 40px 6px 0;box-shadow:0 1px 3px #0002}
+.map{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.map span{font-size:13px;padding:4px 8px;border-radius:8px;background:#e6eaf0}
+.map span.on{background:#f2a900;font-weight:800}
+.order .chip{cursor:pointer}
+</style></head><body>
+<div id="top"><div><div class="part" id="part">Part 1 · Cinema</div><div class="title" id="ttl">Lesson 1</div></div></div>
+<div id="bar"><i></i></div>
+<main id="app"></main>
+<div id="nav"><button id="back">← Back</button><button id="next" disabled>Next →</button></div>
+<script>
+const A=n=>'audio/'+n+'.mp3';
+let cur=null;
+function play(btn,src){if(cur){cur.pause();document.querySelectorAll('.play.playing').forEach(b=>b.classList.remove('playing'));}
+ const a=new Audio(src);cur=a;btn.classList.add('playing');a.onended=()=>{btn.classList.remove('playing')};a.onerror=()=>{btn.classList.remove('playing');a.dispatchEvent(new Event('ended'))};const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});return a;}
+function pbtn(src,label){const b=document.createElement('button');b.className='play';b.textContent='▶ '+(label||'Play');b.onclick=()=>play(b,src);return b;}
+const app=document.getElementById('app'),next=document.getElementById('next'),back=document.getElementById('back');
+function el(h){const d=document.createElement('div');d.innerHTML=h.trim();return d.children.length===1&&d.childNodes.length===1?d.firstElementChild:d;}
+function task(verb,rest){return `<div class="task"><span class="lab">👉 YOUR TASK</span><b>${verb}</b> ${rest}</div>`}
+function unlock(){next.disabled=false}
+// multiple-choice: options [{t,ok}], onDone
+function choices(box,opts,done,fbGood,fbTry){
+ opts.forEach(o=>{const b=document.createElement('button');b.className='opt';b.innerHTML=o.t;b.onclick=()=>{
+   if(o.ok){b.classList.add('ok');box.querySelectorAll('.opt').forEach(x=>x.disabled=true);const f=el(`<div class="fb good">✓ ${fbGood||'Yes!'}</div>`);box.appendChild(f);done&&done();}
+   else{b.classList.add('bad');b.disabled=true;if(fbTry){let f=box.querySelector('.fb.try');if(!f){f=document.createElement('div');f.className='fb try';box.appendChild(f)}f.textContent=fbTry}}
+ };box.appendChild(b)});}
+// recorder
+function recorder(box,done){
+ const wrap=el(`<div class="line"><button class="rec">● Record</button><span class="small">Tap, say it, tap again to stop.</span></div>`);box.appendChild(wrap);
+ const r=wrap.querySelector('.rec');let mr=null,chunks=[];
+ r.onclick=async()=>{
+  if(mr&&mr.state==='recording'){mr.stop();return}
+  try{const s=await navigator.mediaDevices.getUserMedia({audio:true});mr=new MediaRecorder(s);chunks=[];
+   mr.ondataavailable=e=>chunks.push(e.data);
+   mr.onstop=()=>{s.getTracks().forEach(t=>t.stop());r.classList.remove('on');r.textContent='● Record again';
+     const url=URL.createObjectURL(new Blob(chunks,{type:mr.mimeType}));let p=box.querySelector('.mine');if(!p){p=pbtn(url,'My voice');p.classList.add('mine');wrap.appendChild(p)}else{p.onclick=()=>play(p,url)}done&&done();};
+   mr.start();r.classList.add('on');r.textContent='■ Stop';}
+  catch(e){wrap.querySelector('.small').textContent='No microphone here. Say it out loud, then tap Next.';done&&done();}
+ };}
+function wordsOf(s){return s.replace(/[!?.,]/g,'').split(/\s+/).filter(Boolean)}
+
+const steps=[
+// ---------- PART 1 CINEMA ----------
+{part:'Part 1 · Cinema',title:'Welcome',r(b){b.append(el(`<h2>Lesson 1 · Level 1</h2>
+<div class="map"><span class="on">🎬 Cinema</span><span>🔍 Find the Pattern</span><span>💬 Practice</span><span>🌍 Mission</span></div>
+<img class="pic" src="crash-beach.jpg" alt="A plane crash on a beach">
+<div class="card">A plane has just crashed on a beach. First you'll listen to the first scene of <b>Lost</b>. Then you'll learn how to say hello on the island.</div>`));
+ const t=el(task('Tap','the picture: what can you see? Then tap Next.'));b.prepend(t);b.querySelector('img').onclick=()=>{b.append(el('<div class="fb good">✓ Fire, smoke, a broken plane… and a man running to help.</div>'));unlock()}}},
+{part:'Part 1 · Cinema',title:'Listen to the scene',r(b){b.append(el(task('Listen','to the scene (1 minute). Then tap what is happening.')));
+ const c=el('<div class="card"></div>');const p=pbtn(A('scene1'),'Play the scene');c.append(p);b.append(c);
+ const q=el('<div></div>');b.append(q);choices(q,[{t:'🎉 A party on the beach'},{t:'🔥 A plane crash. People need help.',ok:true},{t:'⚽ A football game'}],unlock,'Right. People are screaming for help.','Listen again: do you hear "Help me!"?')}},
+{part:'Part 1 · Cinema',title:'Pause & check',r(b){b.append(el(task('Play','the two lines. Then tap: what is wrong with this man?')));
+ const c=el('<div class="card"></div>');[['e1_009','"Somebody, help me!"'],['e1_010','"Oh, my leg!"']].forEach(([s,t])=>{const l=el(`<div class="line"></div>`);l.append(pbtn(A(s),''));l.append(el(`<span class="say">${t}</span>`));c.append(l)});b.append(c);
+ const q=el('<div></div>');b.append(q);choices(q,[{t:'He is hungry.'},{t:'He lost his phone.'},{t:'His leg hurts. He needs help.',ok:true}],unlock,'Yes. His leg is trapped under the plane.')}},
+{part:'Part 1 · Cinema',title:'Fill the gaps',r(b){
+ b.append(el(task('Listen and type','the missing word. Tap Check. Then say the line and record it.')));
+ const items=[['e1_001','Help ___!','me'],['e1_003','Somebody, help me over ___!','here'],['e1_010','Oh, my ___!','leg'],['e1_013','On the count of ___.','three']];
+ let i=0;const box=el('<div></div>');b.append(box);
+ function show(){box.innerHTML='';const [s,t,ans]=items[i];
+  const c=el(`<div class="card"><div class="small">Line ${i+1} of ${items.length}</div></div>`);const l=el('<div class="line"></div>');l.append(pbtn(A(s),''));
+  l.append(el(`<span class="say">${t.replace('___','<input class="gap" autocomplete="off" autocapitalize="off">')}</span>`));c.append(l);
+  const chk=document.createElement('button');chk.className='play';chk.textContent='Check';c.append(chk);box.append(c);
+  chk.onclick=()=>{const v=c.querySelector('input').value.trim();if(!v)return;const ok=v.toLowerCase().replace(/[^a-z]/g,'')===ans;
+   chk.remove();const full=t.replace('___','<b>'+ans+'</b>');
+   const r=el(`<div class="fb ${ok?'good':'try'}">${ok?'✓ Correct!':'The word is <b>'+ans+'</b>.'}</div><div class="card"><div class="say">${full}</div>${ok?'':'<div class="wrong">'+v.replace(/</g,'')+'</div>'}</div>`);box.append(r);
+   const rep=el(`<div class="task"><span class="lab">👉 YOUR TASK</span><b>Play</b> it again, then <b>record</b> yourself saying it.</div>`);box.append(rep);
+   const rc=el('<div class="card"></div>');rc.append(pbtn(A(s),'Original'));box.append(rc);
+   recorder(rc,()=>{if(i<items.length-1){if(!box.querySelector('.more')){const m=document.createElement('button');m.className='play more';m.textContent='Next line →';m.onclick=()=>{i++;show()};box.append(m)}}else unlock()});
+  }}
+ show();}},
+{part:'Part 1 · Cinema',title:'Count the words',r(b){
+ b.append(el(task('Listen and count','the words. Use − and +. Then tap Check.')));
+ const items=[['e1_002','Somebody, help me out.'],['e1_014','One, two, three!'],['e1_007',"Stay away from the gas! Stay there!"]];
+ let i=0;const box=el('<div></div>');b.append(box);
+ function show(){box.innerHTML='';const [s,t]=items[i];const n=wordsOf(t).length;let g=1;
+  const c=el(`<div class="card"><div class="small">Line ${i+1} of ${items.length}</div></div>`);c.append(pbtn(A(s),'Play'));
+  const st=el(`<div class="stepper"><button>−</button><span class="n">1</span><button>+</button></div>`);c.append(st);
+  const [m,,p]=st.children;m.onclick=()=>{g=Math.max(1,g-1);st.querySelector('.n').textContent=g};p.onclick=()=>{g=Math.min(12,g+1);st.querySelector('.n').textContent=g};
+  const chk=document.createElement('button');chk.className='play';chk.textContent='Check';c.append(chk);box.append(c);
+  chk.onclick=()=>{chk.remove();st.remove();const ok=g===n;box.append(el(`<div class="fb ${ok?'good':'try'}">${ok?'✓ Yes, '+n+' words!':'It has <b>'+n+'</b> words. You said <span class="wrong">'+g+'</span>.'}</div>`));
+   box.append(el(`<div class="card">${wordsOf(t).map(w=>'<span class="word">'+w+'</span>').join('')}</div>`));
+   if(i<items.length-1){const mm=document.createElement('button');mm.className='play';mm.textContent='Next line →';mm.onclick=()=>{i++;show()};box.append(mm)}else unlock();}}
+ show();}},
+{part:'Part 1 · Cinema',title:'Shadow Jack',r(b){
+ b.append(el(task('Listen','to Jack. Tap the word he says the strongest in "come over here".')));
+ const c=el('<div class="card"><div class="say">"You, come on! Come over here! Give me a hand!"</div></div>');c.prepend(pbtn(A('e1_012'),'Play'));b.append(c);
+ const q=el('<div></div>');b.append(q);
+ choices(q,[{t:'COME over here',ok:true},{t:'come OVER here'},{t:'come over HERE'}],()=>{
+  q.append(el(`<div class="card">Jack hits <b>COME</b> hard: he wants the man to move <b>now</b>. The small words are fast: "kuh-MOH-ver here".</div>`));
+  q.append(el(task('Shadow','Jack: play, then record yourself. Copy his energy!')));const rc=el('<div class="card"></div>');rc.append(pbtn(A('e1_012'),'Jack'));q.append(rc);recorder(rc,unlock);
+ },'Yes!','Listen again. Which word is loud and long?')}},
+// ---------- PART 2 FIND THE PATTERN ----------
+{part:'Part 2 · Lesson',title:'Day 2 on the island',r(b){
+ b.append(el(task('Look','at the picture and tap: what do you say <b>first</b> to a new person?')));
+ b.append(el(`<img class="pic" src="morning-hello.jpg" alt="Two strangers say hello on the beach"><div class="card">It's the next morning. Forty-eight strangers live on the beach now. Nobody knows anybody. People start to talk.</div>`));
+ const q=el('<div></div>');b.append(q);choices(q,[{t:'"Goodbye!"'},{t:'"Help me!"'},{t:'"Hi!"',ok:true}],unlock,'Yes. Let\'s find how people on the island say hello.','Not for a first meeting. Try again.')}},
+{part:'Part 2 · Lesson',title:'🔍 Find the Pattern',moments:true,r(b){
+ b.append(el(`<div class="brand">🔍 Find the Pattern</div><div class="goal">Say hello and answer back</div>`));
+ b.append(el(task('Play','all five moments from Lost. Listen to the second person.')));
+ const M=[[['e3_100'],[['Ray','Good morning.'],['Kate','Morning.']],'Episode 3'],[['e4_188'],[['Charlie','Hi.'],['Shannon','Hi.']],'Episode 4'],[['e3_223'],[['Hurley','Hi, Kate.'],['Kate','Hi.']],'Episode 3'],[['e2_013'],[['Flight attendant','Are you all right, sir?'],['Jack',"I'm good, thanks."]],'Episode 2'],[['e1_227','e1_229'],[['Jack','You okay?'],['Kate','Yeah, you?'],['Jack','Yeah.'],['Charlie',"I'm fine. Charlie's fine, by the way."]],'Episode 1']];
+ const heard=new Set();
+ M.forEach((m,k)=>{const c=el(`<div class="card"><div class="small">Moment ${k+1} · ${m[2]}</div></div>`);const p=document.createElement('button');p.className='play';p.textContent='▶ Play';
+  p.onclick=async()=>{heard.add(k);if(heard.size===M.length)unlock();for(const s of m[0]){await new Promise(res=>{const a=play(p,A(s));a.addEventListener('ended',res);a.addEventListener('pause',res)})}p.textContent='▶ Play again';c.style.borderLeft='5px solid #2e7d32'};
+  c.append(p);m[1].forEach(([w,s])=>c.append(el(`<div class="line"><span class="who">${w}</span><span class="say">${s}</span></div>`)));b.append(c)});}},
+{part:'Part 2 · Lesson',title:'Spot what repeats',r(b){
+ b.append(el(task('Look','at moments 1 to 3. Tap what the second person does.')));
+ b.append(el(`<div class="card"><div class="line"><span class="who">Ray</span><span class="say">Good morning.</span></div><div class="line"><span class="who">Kate</span><span class="say">Morning.</span></div><hr><div class="line"><span class="who">Charlie</span><span class="say">Hi.</span></div><div class="line"><span class="who">Shannon</span><span class="say">Hi.</span></div><hr><div class="line"><span class="who">Hurley</span><span class="say">Hi, Kate.</span></div><div class="line"><span class="who">Kate</span><span class="say">Hi.</span></div></div>`));
+ const q=el('<div></div>');b.append(q);choices(q,[{t:'They say goodbye.'},{t:'They say hello back, often with the same word.',ok:true},{t:'They say their name.'}],unlock,'Yes! Hello → hello back. Short is fine: "Morning."','Look again at the second line in each moment.')}},
+{part:'Part 2 · Lesson',title:'Guess the rule',r(b){
+ b.append(el(task('Look','at moments 4 and 5. Someone asks "You okay?" Tap how people answer.')));
+ b.append(el(`<div class="card"><div class="line"><span class="who">Attendant</span><span class="say">Are you all right, sir?</span></div><div class="line"><span class="who">Jack</span><span class="say">I'm good, thanks.</span></div><hr><div class="line"><span class="who">Jack</span><span class="say">You okay?</span></div><div class="line"><span class="who">Kate</span><span class="say">Yeah, you?</span></div></div>`));
+ const q=el('<div></div>');b.append(q);choices(q,[{t:'They tell a long story about their day.'},{t:'They give a short answer, and sometimes ask back.',ok:true},{t:'They ask "What\'s your name?"'}],unlock,'Exactly: a short answer (+ thanks), then ask back: "you?"','Look at Jack and Kate: how long are their answers?')}},
+{part:'Part 2 · Lesson',title:'Story card 1',r(b){
+ b.append(el(`<div class="card"><h2>1. Hello → hello back</h2>
+ <div class="line"><span class="who">Ray</span><span class="say">Good morning.</span></div><div class="line"><span class="who">Kate</span><span class="say">Morning.</span></div>
+ <p>When someone says hello, say hello back. You can use the same word, or a short one: <b>Hi. Hey. Hello. Morning.</b></p>
+ <p class="small"><b>Good morning</b> is for the morning, until about 12. Then use <b>Hi</b> or <b>Hello</b>.</p></div>`));
+ b.prepend(el(task('Read','the card. Then answer the check.')));
+ b.append(el('<div class="card"><b>Check:</b> Hurley walks past and says <b>"Hey!"</b> You say:</div>'));const q=el('<div></div>');b.append(q);
+ choices(q,[{t:'"Goodbye!"'},{t:'"Hey!"',ok:true},{t:'"Thank you!"'}],unlock,'Yes. Hey → Hey!')}},
+{part:'Part 2 · Lesson',title:'Story card 2',r(b){
+ b.prepend(el(task('Play','the short scene. Then answer the check.')));
+ const c=el(`<div class="card"><h2>2. How are you? → I'm fine, thanks. And you?</h2><span class="tagai">AI scene · not from the film</span>
+ <p>In Lost, people ask <b>"You okay?"</b> a lot, because they're in danger. In normal life, people usually ask <b>"How are you?"</b></p></div>`);
+ const pl=document.createElement('button');pl.className='play';pl.textContent='▶ Play the scene';
+ pl.onclick=async()=>{for(const s of ['ai_h1','ai_c1','ai_h2']){await new Promise(res=>{const a=play(pl,A(s));a.addEventListener('ended',res)})}};
+ c.append(pl);[['Hurley','Hey, Claire! How are you?'],['Claire',"I'm fine, thanks. And you?"],['Hurley',"I'm good, thanks."]].forEach(([w,s])=>c.append(el(`<div class="line"><span class="who">${w}</span><span class="say">${s}</span></div>`)));
+ c.append(el(`<p>The answer has three small parts: <b>I'm fine / good</b> + <b>thanks</b> + <b>And you?</b></p>`));b.append(c);
+ b.append(el('<div class="card"><b>Check:</b> Claire asks you <b>"How are you?"</b> Tap the best answer.</div>'));const q=el('<div></div>');b.append(q);
+ choices(q,[{t:'"I\'m Claire."'},{t:'"Good morning."'},{t:'"I\'m good, thanks. And you?"',ok:true}],unlock,'Perfect: answer + thanks + ask back.','That doesn\'t answer her question. Try again.')}},
+{part:'Part 2 · Lesson',title:'Watch out',r(b){
+ b.prepend(el(task('Play','Charlie\'s line and tap: why does he say it?')));
+ const c=el(`<div class="card"><h2>⚠️ Watch out: don't forget to ask back</h2>
+ <div class="line"><span class="who">Jack</span><span class="say">You okay?</span></div><div class="line"><span class="who">Kate</span><span class="say">Yeah, you?</span></div><div class="line"><span class="who">Charlie</span><span class="say">I'm fine. Charlie's fine, by the way.</span></div>
+ <p class="small"><b>You okay?</b> = <b>Are you okay?</b> In fast speech, people often drop the first word.</p></div>`);c.prepend(pbtn(A('e1_229'),'Charlie'));b.append(c);
+ const q=el('<div></div>');b.append(q);choices(q,[{t:'Nobody asked him "And you?", so he answers anyway. It\'s a joke.',ok:true},{t:'He is angry with Kate.'},{t:'He doesn\'t understand English.'}],unlock,'Yes 😄 Always ask back: "And you?" or just "You?"')}},
+{part:'Part 2 · Lesson',title:'Colour replay',r(b){
+ b.append(el(task('Tap','the <b>answer</b> line in each mini-dialogue. Then the colours appear.')));
+ const D=[[['A','Good morning.',0],['B','Morning.',1]],[['A','How are you?',0],['B',"I'm good, thanks. And you?",1]],[['A','You okay?',0],['B','Yeah, you?',1]]];let done=0;
+ D.forEach(d=>{const c=el('<div class="card"></div>');d.forEach(([w,s,isAns])=>{const l=el(`<div class="line"><span class="who">${w}</span><button class="opt" style="margin:2px 0">${s}</button></div>`);const bt=l.querySelector('button');
+   bt.onclick=()=>{if(isAns){c.querySelectorAll('button').forEach(x=>x.disabled=true);bt.classList.add('ok');
+     const lines=c.querySelectorAll('button');lines[0].innerHTML=`<span class="c-greet">${d[0][1]}</span>`;
+     lines[1].innerHTML=d[1][1].replace(/^(I'm good|Morning|Yeah)/,'<span class="c-ans">$1</span>').replace(/thanks/,'<span class="c-thx">thanks</span>').replace(/(And you\?|you\?)$/,'<span class="c-greet">$1</span>');
+     if(++done===D.length){b.append(el('<div class="card small"><span class="c-greet">blue</span> = hello / question · <span class="c-ans">green</span> = answer · <span class="c-thx">yellow</span> = thanks</div>'));unlock()}}
+    else{bt.classList.add('bad');bt.disabled=true}};c.append(l)});b.append(c)});}},
+{part:'Part 2 · Lesson',title:'Build it',r(b){
+ b.append(el(task('Tap','the lines in the right order to build a dialogue.')));
+ const right=['Good morning!','Morning! How are you?',"I'm good, thanks. And you?","I'm fine, thanks."];const mix=[right[2],right[0],right[3],right[1]];let k=0;
+ const out=el('<div class="card" style="min-height:60px"></div>');const pool=el('<div class="card order"></div>');
+ mix.forEach(s=>{const ch=el(`<span class="chip">${s}</span>`);ch.onclick=()=>{if(s===right[k]){out.append(el(`<div class="line"><span class="who">${k%2?'B':'A'}</span><span class="say">${s}</span></div>`));ch.remove();k++;const f=b.querySelector('.fb');f&&f.remove();if(k===4){b.append(el('<div class="fb good">✓ Great dialogue!</div>'));unlock()}}else{const f=b.querySelector('.fb')||b.appendChild(el('<div class="fb try"></div>'));f.className='fb try';f.textContent='Not yet. What comes after "'+(k?right[k-1]:'the start')+'"?'}};pool.append(ch)});
+ b.append(out);b.append(pool);}},
+// ---------- PRACTICE ----------
+{part:'Part 3 · Practice',title:'Quick replies',r(b){
+ b.append(el(task('Play','each person and tap the best reply. Be quick!')));
+ const items=[['chat_h1','Hurley',[["Morning!",1],["Thanks!",0],["I'm Hurley.",0]]],['chat_w1','Charlie',[["Yeah, I'm fine. You?",1],["Hi, Charlie.",0],["Goodbye.",0]]],['chat_k1','Kate',[["Good, thanks. And you?",1],["Morning.",0],["Yes, please.",0]]]];
+ let i=0;const box=el('<div></div>');b.append(box);
+ function show(){box.innerHTML='';const [s,w,opts]=items[i];const c=el(`<div class="card"><div class="small">${i+1} of ${items.length} · ${w}</div></div>`);c.append(pbtn(A(s),w));box.append(c);
+  const q=el('<div></div>');box.append(q);choices(q,opts.map(([t,ok])=>({t,ok:!!ok})),()=>{if(i<items.length-1){const m=document.createElement('button');m.className='play';m.textContent='Next →';m.onclick=()=>{i++;show()};q.append(m)}else unlock()},'Nice!','Hmm. Listen again: is it hello, or a question?')}
+ show();}},
+{part:'Part 3 · Practice',title:'Walk through the camp',r(b){
+ b.append(el(task('Type','your reply to each person. Answer and ask back.')));
+ b.append(el('<div class="small">AI (demo): in the real app, the AI answers you freely.</div>'));
+ const chat=el('<div></div>');b.append(chat);
+ const turns=[{s:'chat_h1',w:'Hurley',t:'Hey! Good morning!',need:/\b(hi|hey|hello|morning)\b/i,tip:'Say hello back. Example: "Morning!"'},
+  {s:'chat_h2',w:'Hurley',t:'How are you?',need:/\b(fine|good|okay|ok|great|well)\b/i,bonus:/thank/i,ask:/(and )?you\?/i,tip:'Answer short. Example: "I\'m good, thanks. And you?"'},
+  {s:'chat_h3',w:'Hurley',t:'Great! See you later.',need:/\b(see you|bye|later)\b/i,tip:'Say goodbye. Example: "See you!"'}];let i=0;
+ function ai(){const T=turns[i];const m=el(`<div class="chatai"><b>${T.w}:</b> ${T.t}</div>`);const p=pbtn(A(T.s),'');p.style.cssText='padding:4px 10px;margin-left:6px';m.append(p);chat.append(m);play(p,A(T.s));
+  const row=el('<div class="line"><input class="txt" placeholder="Type your reply…" autocapitalize="sentences"><button class="play">Send</button></div>');chat.append(row);
+  const inp=row.querySelector('input'),sb=row.querySelector('button');const help=document.createElement('button');help.className='opt';help.style.cssText='width:auto;display:inline-block;font-size:14px;padding:6px 10px';help.textContent='💡 Show me';help.onclick=()=>{help.replaceWith(el(`<div class="small">${T.tip}</div>`))};chat.append(help);
+  sb.onclick=()=>{const v=inp.value.trim();if(!v)return;
+   if(T.need.test(v)){row.remove();help.remove&&help.remove();chat.append(el(`<div class="chatme">${v.replace(/</g,'')}</div>`));
+    let fb='✓';if(T.bonus){fb=T.bonus.test(v)&&T.ask.test(v)?'✓ Perfect: answer + thanks + ask back!':(!T.ask.test(v)?'✓ Good. Next time, ask back: "And you?"':'✓ Good. Add "thanks" to sound friendly.')}
+    chat.append(el(`<div class="fb good">${fb}</div>`));i++;if(i<turns.length)setTimeout(ai,600);else unlock();}
+   else{let f=chat.querySelector('.fb.try:last-child');if(!f){f=el('<div class="fb try"></div>');chat.append(f)}f.textContent='Hmm, '+T.w+' is waiting for something else. Read his line again.'}};}
+ ai();}},
+{part:'Part 3 · Practice',title:'Your turn: record',r(b){
+ b.append(el(task('Record','yourself meeting Claire in the morning. Say hello, answer "How are you?", and ask back.')));
+ b.append(el(`<img class="pic" src="morning-hello.jpg" alt=""><div class="card small">Claire: "Good morning! How are you?" → You: …</div>`));
+ const c=el('<div class="card"></div>');c.append(pbtn(A('chat_k1'),'Hear a question'));b.append(c);recorder(c,unlock)}},
+{part:'Part 4 · Mission',title:'Real-life mission',r(b){
+ b.append(el(task('Choose','your mission for today. Tap one.')));
+ const q=el('<div></div>');b.append(q);
+ [['🌅','Say "Good morning! How are you?" in English to one person at home today.'],['💬','Send a friend a message: "Hi! How are you?" and answer their reply in English.'],['🎬','Watch any English film or video and catch one "How are you?" or "You okay?"']].forEach(([i,t])=>{const bt=document.createElement('button');bt.className='opt';bt.innerHTML=i+' '+t;bt.onclick=()=>{q.querySelectorAll('.opt').forEach(x=>{x.disabled=true});bt.classList.add('ok');q.append(el('<div class="fb good">✓ Mission saved. Tomorrow I\'ll ask you how it went!</div>'));unlock()};q.append(bt)});}},
+{part:'Done',title:'Lesson 1 complete',r(b){
+ b.append(el(`<h2>🎉 Lesson 1 complete!</h2><div class="card"><b>You can now:</b><br>✓ understand the first scene of Lost<br>✓ say hello back: <i>Hi. Morning.</i><br>✓ answer and ask back: <i>I'm good, thanks. And you?</i></div>
+ <div class="card">📖 Want more? <a href="../d1/level1.html">Read the story notes for the film lines</a> (with audio).</div>
+ <div class="card small">Next time on the island: <b>"What's your name?"</b> 🙂</div>`));b.prepend(el(task('Tap','Finish to save your points.')));unlock();next.textContent='Finish ✓'}}
+];
+let pos=0;
+function go(n){if(cur)cur.pause();pos=n;const s=steps[n];app.innerHTML='';next.disabled=true;next.textContent='Next →';
+ document.getElementById('part').textContent=s.part;document.getElementById('ttl').textContent=s.title;
+ document.querySelector('#bar i').style.width=(100*n/(steps.length-1))+'%';back.style.visibility=n?'visible':'hidden';
+ const b=document.createElement('div');app.append(b);s.r(b);window.scrollTo(0,0);}
+next.onclick=()=>{if(pos<steps.length-1)go(pos+1);else{app.innerHTML='<div class="card"><h2>Saved ✓</h2>+40 points. See you next lesson!</div>';next.disabled=true}};
+back.onclick=()=>{if(pos>0)go(pos-1)};
+go(0);
+</script></body></html>
