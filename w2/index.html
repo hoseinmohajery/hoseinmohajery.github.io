@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Watching 1</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#fbf7ef;color:#1b2a41;font-size:18px;line-height:1.45}
+#top{position:sticky;top:0;background:#1b2a41;color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;z-index:5}
+#top .part{font-size:13px;opacity:.8}
+#top .title{font-weight:700;font-size:16px}
+#bar{height:5px;background:#33465f}#bar i{display:block;height:5px;background:#f2a900;width:0;transition:width .3s}
+main{max-width:640px;margin:0 auto;padding:14px 14px 120px}
+.task{background:#fff4d6;border:3px solid #f2a900;border-radius:14px;padding:12px 14px;margin:6px 0 14px;font-size:19px}
+.task b{font-size:20px}
+.task .lab{display:block;font-size:13px;font-weight:800;letter-spacing:.05em;color:#8a5d00;margin-bottom:3px}
+.card{background:#fff;border-radius:14px;padding:12px 14px;margin:10px 0;box-shadow:0 1px 4px #0002}
+.goal{font-size:22px;font-weight:800;text-decoration:underline;text-decoration-color:#f2a900;text-decoration-thickness:4px;text-underline-offset:6px;margin:6px 0 14px}
+h2{font-size:22px;margin:4px 0 4px}
+.brand{font-weight:800;color:#1a4d7a;font-size:15px}
+img.pic{width:100%;border-radius:14px;display:block;margin:6px 0}
+button{font:inherit;border:0;border-radius:12px;padding:12px 14px;cursor:pointer}
+.play{background:#1a4d7a;color:#fff;font-weight:700;min-width:54px}
+.play.slow{background:#e6eaf0;color:#1a4d7a;margin-left:6px;min-width:0;padding:12px 10px}
+.play.playing{background:#f2a900;color:#1b2a41}
+.play.mine,.srow .sp.you{background:#2e7d32;color:#fff;opacity:1}
+.opt{display:block;width:100%;text-align:left;background:#fff;border:2px solid #c9d3e0;margin:8px 0;font-size:18px}
+.opt:disabled{opacity:1;color:#1b2a41}
+.opt.ok{border-color:#2e7d32;background:#e8f5e9}
+.opt.bad{border-color:#c62828;color:#c62828;text-decoration:line-through;text-decoration-thickness:2px}
+.opt[disabled]{cursor:default}
+.line{display:flex;gap:8px;align-items:center;margin:6px 0}
+.who{font-size:13px;font-weight:800;color:#6b7a90;min-width:74px}
+.say{font-size:19px}
+.fb{margin:10px 0;padding:10px 12px;border-radius:12px;font-weight:600}
+.fb.good{background:#e8f5e9;color:#1b5e20}.fb.try{background:#fdecea;color:#b71c1c}
+input.gap{font:inherit;font-size:19px;width:110px;padding:4px 6px;border:0;border-bottom:3px solid #1a4d7a;background:#eef3fa;border-radius:6px}
+input.txt{font:inherit;width:100%;padding:12px;border:2px solid #c9d3e0;border-radius:12px}
+.wrong{color:#c62828;text-decoration:line-through;font-size:15px}
+.small{font-size:14px;color:#56657a}
+.chip{display:inline-block;padding:6px 10px;border-radius:10px;margin:3px;background:#eef3fa;border:2px solid #c9d3e0}
+.word{display:inline-block;padding:4px 8px;margin:3px;border:2px solid #1a4d7a;border-radius:8px;background:#fff}
+.stepper{display:flex;align-items:center;gap:14px;margin:10px 0}
+.stepper button{background:#1a4d7a;color:#fff;font-size:24px;width:56px}
+.stepper .n{font-size:32px;font-weight:800;min-width:40px;text-align:center}
+.c-greet{background:#dbe9ff;border-radius:6px;padding:0 4px}
+.c-ans{background:#d6f5dc;border-radius:6px;padding:0 4px}
+.c-thx{background:#ffe9b3;border-radius:6px;padding:0 4px}
+.tagai{font-size:12px;font-weight:800;color:#7b1fa2;background:#f3e5f5;border-radius:8px;padding:2px 8px}
+#nav{position:fixed;bottom:0;left:0;right:0;background:#fffdf8;border-top:1px solid #ddd;padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:space-between;max-width:640px;margin:0 auto}
+#back{background:#e6eaf0;color:#1b2a41}
+#next{background:#2e7d32;color:#fff;font-weight:800;flex:1}
+#next[disabled]{background:#b9c4b9}
+.rec{background:#c62828;color:#fff;font-weight:700}
+.rec.on{background:#7f0000}
+.chatme{background:#e8f5e9;border-radius:12px;padding:8px 12px;margin:6px 0 6px 40px}
+.chatai{background:#fff;border-radius:12px;padding:8px 12px;margin:6px 40px 6px 0;box-shadow:0 1px 3px #0002}
+.map{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.map span{font-size:13px;padding:4px 8px;border-radius:8px;background:#e6eaf0}
+.map span.on{background:#f2a900;font-weight:800}
+.order .chip{cursor:pointer}
+
+body.cine{background:#10151f;overflow:hidden}
+body.cine #top{background:#000}
+body.cine main{display:flex;flex-direction:column;overflow:hidden;padding:8px 10px 0}
+body.cine main>div{display:flex;flex-direction:column;flex:1;min-height:0}
+body.cine .task{margin:0 0 8px;padding:8px 12px;font-size:16px;border-width:2px}
+body.cine .task b{font-size:17px}body.cine .task .lab{font-size:11px;margin-bottom:1px}
+.fp{flex:none}
+.vwrap{position:relative;background:#000;border-radius:10px;overflow:hidden}
+.vwrap video{width:100%;display:block;aspect-ratio:16/9;background:#000;max-height:34vh;object-fit:contain}
+.vwrap .big{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:48px;color:#fff;background:#0004;cursor:pointer}
+.vwrap .load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;background:#0006;pointer-events:none}
+.tbox{background:#1d2636;border:2px solid #34425a;border-radius:10px;margin-top:6px;padding:8px 10px;min-height:62px;display:flex;align-items:center;justify-content:center;text-align:center}
+.tline{color:#fff;font-size:18px;font-weight:600;line-height:1.7}
+.tline .dim{color:#8b9ab3;font-weight:400;font-size:15px}
+.tline input.gap{background:#fff;color:#1b2a41;border-bottom:3px solid #f2a900;font-size:17px;width:auto;margin:2px}
+.tline input.wb{width:74px}
+.tline .okw{color:#7CFC9a;background:none}
+.ctl{display:grid;grid-template-columns:1fr 1fr 1.6fr 1fr 1fr 1fr 1fr;gap:4px;margin:6px 0 4px}
+.ctl button{background:#2a3548;color:#fff;font-size:17px;padding:6px 2px;font-weight:700;line-height:1.1;border-radius:10px}
+.ctl button small{display:block;font-size:10px;font-weight:600;opacity:.85}
+.ctl button.pp{background:#f2a900;color:#1b2a41;font-size:24px}
+.ctl button.on{background:#f2a900;color:#1b2a41}
+button.rv{background:#ff6d00;color:#fff;border:2px dashed #fff;width:100%;font-size:13px;font-weight:800;padding:6px;margin:2px 0 4px}
+.prog{height:4px;background:#2a3548;border-radius:4px;overflow:hidden}.prog i{display:block;height:4px;background:#f2a900;width:0}
+.panel{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#fbf7ef;border-radius:12px 12px 0 0;margin-top:8px;padding:10px 12px 16px}
+.panel .task{font-size:17px}
+.go{background:#2e7d32;color:#fff;font-weight:800;width:100%;margin:8px 0}
+.okw{color:#1b5e20;background:#e8f5e9;border-radius:6px;padding:0 4px}
+.orig{font-size:19px;font-weight:700}
+.stepper input.num{font:inherit;font-size:28px;font-weight:800;width:80px;text-align:center;border:2px solid #1a4d7a;border-radius:10px;padding:4px}
+main>div.bigmode{position:fixed;inset:0;z-index:50;background:#000;padding:calc(6px + env(safe-area-inset-top)) 8px 0}
+.bigmode .vwrap video{max-height:58vh}
+.bigmode>.task{display:none}
+#rvbar{display:none}
+body.review #rvbar{display:flex;gap:4px;margin-left:auto;align-items:center}
+#rvbar select{max-width:120px}
+#rvbar button,#rvbar select{background:#ff6d00;color:#fff;border:2px dashed #fff;font-size:13px;font-weight:800;padding:6px 8px;border-radius:10px}
+.wchip{display:inline-block;padding:10px 14px;margin:5px;border-radius:12px;border:2px solid #c9d3e0;background:#fff;font-size:18px;cursor:pointer}
+.wchip.sel{border-color:#1a4d7a;background:#dbe9ff;font-weight:700}
+.wchip.ok{border-color:#2e7d32;background:#e8f5e9}
+.wchip.bad{border-color:#c62828;color:#c62828;text-decoration:line-through}
+.wchip.miss{border-color:#2e7d32;border-style:dashed}
+
+
+#top{gap:8px}#top .tt{flex:1;min-width:0}#top .title,#top .part{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#rvbar select{max-width:90px}#tb{background:#ffffff22;color:#fff;font-size:18px;padding:6px 12px;border-radius:10px}
+.lvb{background:#f2a900;color:#1b2a41;font-weight:800;border-radius:8px;padding:3px 8px;font-size:13px}.lvb:empty{display:none}
+#tabs{display:flex;background:#1b2a41;max-width:640px;margin:0 auto}#tabs a{flex:1;text-align:center;color:#c9d3e0;text-decoration:none;padding:7px;font-weight:700;font-size:14px;border-bottom:3px solid transparent}#tabs a.on{color:#fff;border-color:#f2a900}
+body.cine #tabs{display:none}
+body.cine #nav{display:none}
+body.cine #top{padding:6px 10px}body.cine #top .part{display:none}body.cine #top .title{font-size:15px}
+body.cine main>div>.task{transition:all .2s}
+body.cine main>div.started>.task{max-height:2.4em;overflow:hidden;padding:5px 10px;font-size:14px;cursor:pointer}
+body.cine main>div.started>.task.open{max-height:none}
+body.cine main>div.started>.task .lab{display:none}
+.vwrap video{max-height:30vh;transition:max-height .25s}
+main>div.asking .vwrap video{max-height:19vh}
+.seek{display:flex;align-items:center;gap:6px;margin-top:4px}
+.seek .tm{color:#c9d3e0;font-size:12px;font-variant-numeric:tabular-nums;min-width:36px;text-align:center}
+.sk{position:relative;flex:1;height:26px;display:flex;align-items:center}
+.sk input{width:100%;margin:0;accent-color:#f2a900;height:26px;position:relative;z-index:2;background:transparent}
+.sk .marks{position:absolute;left:8px;right:8px;top:0;bottom:0;pointer-events:none;z-index:1}
+.sk .marks i{position:absolute;top:3px;width:4px;height:7px;margin-left:-2px;background:#ff6d00;border-radius:2px}.sk .marks i.dn{background:#7CFC9a}
+.tbox{height:calc(2 * 1.45em + 16px);min-height:0;font-size:18px;overflow:hidden;padding:6px 10px;margin-top:4px}
+.tline{font-size:1em;line-height:1.45}
+.tbox .tline input.gap{font-size:.95em;padding:1px 4px;height:1.3em;border-radius:5px;border:0;border-bottom:3px solid #f2a900}
+.tline input.gap.long{display:inline-block}
+.ctl{grid-template-columns:repeat(2,1fr) 1.4fr repeat(6,1fr);gap:3px}
+.ctl button{padding:6px 0}.ctl button small{font-size:9px}
+.ctl button{font-size:16px}
+.yourv{margin-top:8px;padding-top:8px;border-top:1px dashed #c9d3e0;font-size:16px;color:#56657a}
+.yourv .lbl{display:block;font-size:12px;font-weight:800;color:#8a5d00}
+.spec{background:#fff;border:1px solid #dfe5ee;border-radius:12px;padding:8px;margin:8px 0}
+.srow{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.srow .sp{flex:none;width:78px;font-size:14px;padding:8px 4px}
+.srow .sp.film{background:#1a4d7a;color:#fff}.srow .sp.you{background:#2e7d32;color:#fff}.srow .sp:disabled{opacity:.4}
+.cvw{position:relative;flex:1;height:90px;border-radius:8px;overflow:hidden;background:#0b0f18}
+.cvw canvas{width:100%;height:90px;display:block}
+.cvw .ph{position:absolute;top:0;bottom:0;width:2px;background:#fff;display:none;left:0}
+.sheet{position:fixed;inset:0;background:#0008;z-index:80;display:flex;align-items:flex-end}
+.shin{background:#fffdf8;width:100%;max-width:640px;margin:0 auto;height:80vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;animation:up .2s}
+@keyframes up{from{transform:translateY(40%)}to{transform:none}}
+.shhead{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #e5e5e5}
+.shx{background:#1b2a41;color:#fff;font-size:14px;padding:7px 12px}
+.shbody{overflow-y:auto;padding:4px 16px 30px;-webkit-overflow-scrolling:touch;font-size:16px;line-height:1.55}
+.shbody section{border-bottom:1px solid #eee;padding:6px 0}.shbody section.here{background:#fff6dd;border-left:4px solid #f2a900;padding-left:10px;margin-left:-14px}
+.shbody h2{font-size:17px;margin:10px 0 4px}
+.psec{background:#fff;border-radius:14px;padding:10px 12px;margin:12px 0;border:1px solid #e3e7ee}
+.psec h3{margin:2px 0 8px;font-size:17px;color:#1a4d7a}
+.lp{margin:6px 0 10px}.vwrap.small video{max-height:22vh}.lpt{font-weight:700;margin:4px 0}
+.fmline{font-size:19px;line-height:2;margin:6px 0}.fmw{padding:2px 4px;border-radius:6px;border:1px dashed #b9c4d6;cursor:pointer}.fmw.nope{background:#ffe9e9}
+.shl{font-weight:800;color:#8a5d00;margin-top:10px}
+.q{font-weight:700;margin:10px 0 4px}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mcol{display:flex;flex-direction:column;gap:6px}
+.mb{background:#f3f6fb;border:2px solid #c9d3e0;font-size:15px;padding:9px 6px;text-align:center}.mb.sel{border-color:#1a4d7a;background:#dbe9ff}.mb.ok{border-color:#2e7d32;background:#e8f5e9;color:#1b5e20}.mb.nope{border-color:#c62828;background:#ffe9e9}
+.blank{display:inline-block;min-width:3em;border-bottom:2px solid #1a4d7a;text-align:center}
+textarea.free{width:100%;font:inherit;font-size:16px;border:2px solid #c9d3e0;border-radius:10px;padding:8px;box-sizing:border-box}
+.bmap{position:relative;max-width:260px;margin:8px auto}.bmap img{width:100%;display:block;border-radius:12px}
+.hot{position:absolute;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:#1a4d7a33;border:2px dashed #1a4d7a;padding:0;font-size:11px;font-weight:800;color:#fff}
+.hot.ok{background:#2e7d32;border-style:solid;width:auto;min-width:38px;padding:0 6px;border-radius:19px}.hot.nope{background:#c6282888}
+.srt{display:flex;align-items:center;gap:6px;margin:6px 0;flex-wrap:wrap}.srt .st{flex:1 1 100%;font-weight:600}.opt.sm{flex:1;padding:8px;font-size:14px;margin:0}
+.expr{margin:8px 0}
+.lvl{display:flex;gap:8px}.lvl .opt{flex:1}.lvl .opt.sel{background:#1a4d7a;color:#fff;border-color:#1a4d7a}
+</style></head><body>
+<div id="top"><button id="tb" aria-label="Back">←</button><div class="tt"><div class="part" id="part"></div><div class="title" id="ttl">Watching 1</div></div><span id="lvb" class="lvb"></span></div><div id="tabs"><a href="index.html" class="on">🎬 Cinema</a><a href="station.html" class="">📚 Station</a></div>
+<div id="bar"><i></i></div>
+<main id="app"></main>
+<div id="nav"><button id="back">← Back</button><button id="next" disabled>Next →</button></div>
+<script>
+const A=n=>'audio/'+n+'.mp3';
+let cur=null,gen=0;
+function play(btn,src,rate){if(cur){cur.pause();document.querySelectorAll('.play.playing').forEach(b=>b.classList.remove('playing'));}
+ const a=new Audio(src);cur=a;if(rate){a.playbackRate=rate;a.preservesPitch=true;a.webkitPreservesPitch=true;}btn.classList.add('playing');a.onended=()=>{btn.classList.remove('playing')};a.onerror=()=>{btn.classList.remove('playing');a.dispatchEvent(new Event('ended'))};const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});return a;}
+function pbtn(src,label){const b=document.createElement('button');b.className='play';b.textContent='▶ '+(label||'Play');b.dataset.src=src;b.onclick=()=>play(b,src);return b;}
+function addSlow(root){root.querySelectorAll('button.play[data-src]').forEach(b=>{if(b.dataset.slow||b.classList.contains('mine'))return;b.dataset.slow=1;const t=document.createElement('button');t.className='play slow';t.textContent='🐢 Slow';t.title='Play slowly';t.onclick=()=>{play(t,b.dataset.src,0.7);b.dispatchEvent(new Event('click-slow'))};b.after(t)})}
+new MutationObserver(()=>addSlow(document.getElementById('app'))).observe(document.getElementById('app'),{childList:true,subtree:true});
+const app=document.getElementById('app'),next=document.getElementById('next'),back=document.getElementById('back');
+function el(h){const d=document.createElement('div');d.innerHTML=h.trim();return d.children.length===1&&d.childNodes.length===1?d.firstElementChild:d;}
+function task(verb,rest){return `<div class="task"><span class="lab">👉 YOUR TASK</span><b>${verb}</b> ${rest}</div>`}
+function unlock(){next.disabled=false}
+// multiple-choice: options [{t,ok}], onDone
+function choices(box,opts,done,fbGood,fbTry){
+ opts.forEach(o=>{const b=document.createElement('button');b.className='opt';b.innerHTML=o.t;b.onclick=()=>{
+   if(o.ok){b.classList.add('ok');box.querySelectorAll('.opt').forEach(x=>x.disabled=true);const f=el(`<div class="fb good">✓ ${fbGood||'Yes!'}</div>`);box.appendChild(f);done&&done();}
+   else{b.classList.add('bad');b.disabled=true;if(fbTry){let f=box.querySelector('.fb.try');if(!f){f=document.createElement('div');f.className='fb try';box.appendChild(f)}f.textContent=fbTry}}
+ };box.appendChild(b)});}
+// recorder
+function recorder(box,done){
+ const wrap=el(`<div class="line"><button class="rec">● Record</button><span class="small">Tap, say it, tap again to stop.</span></div>`);box.appendChild(wrap);
+ const r=wrap.querySelector('.rec');let mr=null,chunks=[];
+ r.onclick=async()=>{
+  if(mr&&mr.state==='recording'){mr.stop();return}
+  try{const s=await navigator.mediaDevices.getUserMedia({audio:true});mr=new MediaRecorder(s);chunks=[];
+   mr.ondataavailable=e=>chunks.push(e.data);
+   mr.onstop=()=>{s.getTracks().forEach(t=>t.stop());r.classList.remove('on');r.textContent='● Record again';
+     const url=URL.createObjectURL(new Blob(chunks,{type:mr.mimeType}));let p=box.querySelector('.mine');if(!p){p=pbtn(url,'My voice');p.classList.add('mine');wrap.appendChild(p)}else{p.onclick=()=>play(p,url)}done&&done();};
+   mr.start();r.classList.add('on');r.textContent='■ Stop';}
+  catch(e){wrap.querySelector('.small').textContent='No microphone here. Say it out loud, then tap Next.';done&&done();}
+ };}
+function wordsOf(s){return s.replace(/[!?.,]/g,'').replace(/'/g," '").split(/\s+/).filter(Boolean)}
+
+const CUES=[[1, 170.9, 172.93, "Help me!"], [2, 173.01, 175.41, "Somebody, help me out."], [3, 176.58, 179.27, "Somebody, help me over here!"], [4, 188.29, 190.98, "Somebody, help me out!"], [5, 192.39, 194.09, "Oh, my God!"], [6, 208.27, 211.18, "Walt! Walt!"], [7, 211.24, 214.47, "Stay away from the gas! Stay there!"], [8, 224.12, 226.59, "Help! Help!"], [9, 226.66, 228.85, "Somebody, help me!"], [10, 236.8, 239.7, "Oh, my leg!"], [11, 243.68, 246.14, "Hey, get over here. Give me a hand."], [12, 246.21, 249.7, "You, come on! Come over here! Give me a hand!"], [13, 249.78, 251.72, "On the count of three."], [14, 251.78, 255.55, "One, two, three!"], [15, 271.47, 275.37, "Help! Please, help me!"], [16, 275.44, 277.77, "Help me! Please, help me!"], [17, 279.71, 282.58, "Get him out of here. Get him away from the engine."], [18, 282.65, 284.81, "Get him out of here."], [19, 288.95, 290.98, "Help me!"], [20, 291.06, 293.65, "Please, help me. I'm having contractions!"], [21, 293.73, 296.75, "How many months pregnant are you? Only eight months."], [22, 296.83, 300.26, "How far apart are they coming? I don't know, a few just happened!"], [23, 302.13, 305.0, "Hey! Get away from there!"], [24, 317.48, 320.42, "Listen to me! Look at me! You're gonna be okay."], [25, 320.49, 324.39, "Do you understand me? But you have to sit absolutely still."], [26, 328.16, 330.6, "Hey! You! Come here!"], [27, 330.66, 334.15, "I need you to get this woman away from these fumes. Take her there."], [28, 334.23, 338.19, "Stay with her. If her contractions occur closer than three minutes, call me!"], [29, 338.27, 340.7, "You gotta be kidding me. I'll be right back."], [30, 340.77, 342.87, "Thank you."], [31, 342.94, 345.47, "Hey! What's your name?"], [32, 346.45, 348.18, "Jack!"], [33, 349.72, 353.55, "Stop! Her head's not tilted back enough. You're blowing into her stomach."], [34, 353.62, 358.18, "You sure? That's exactly what I was doing. I'm a lifeguard. I'm licensed."], [35, 358.26, 361.28, "You need to think about giving that license back."], [36, 361.36, 365.73, "Maybe we should do one of those hole things. Stick the pen in the throat?"], [37, 365.8, 369.0, "Yeah, good idea. You go get me a pen."], [38, 371.74, 374.71, "Does anyone have any pens? Do you have a pen?"], [39, 374.77, 376.9, "Does anybody have a pen? Come on!"], [40, 378.31, 380.04, "Come on!"], [41, 380.48, 383.57, "Come on! Come on!"], [42, 389.22, 391.16, "Big deep breaths. Big breaths."], [43, 407.57, 409.97, "Move! Move! Move!"], [44, 410.04, 411.98, "Get her up! Get her out of there!"], [45, 436.54, 439.63, "You okay? Yeah. Yeah."], [46, 439.7, 441.76, "You?"], [47, 441.84, 445.4, "Stay with her. Dude, I'm not going anywhere."], [48, 495.33, 498.02, "I didn't know which one would work best."], [49, 505.27, 508.71, "They're all good. Thanks."]];
+
+
+
+// ================= WATCHING 1 · Cinema =================
+const REVIEW=/review/.test(location.search);
+// line text checked against the audio (SRT shortens some lines)
+const FIX={2:"Somebody, help me out!",21:"How many months pregnant are you? I'm nearly eight months.",25:"Okay, do you understand me? But you have to sit absolutely still.",27:"I need you to get this woman away from these fumes. Take her over there.",28:"Stay with her. If her contractions occur any closer than three minutes apart, call out for me!",33:"Stop! Her head's not tilted far back enough. You're blowing air into her stomach.",35:"You need to seriously think about giving that license back.",44:"Get her up! Get her out of there!"};
+CUES.forEach(c=>{if(FIX[c[0]])c[3]=FIX[c[0]]});
+const CUE=n=>CUES.find(x=>x[0]===n);
+const SEG={s1:{src:'video/s1.mp4',off:150},s2:{src:'video/s2.mp4',off:348}};
+let LEVEL=+(localStorage.getItem('w1level')||1);
+let NOTES=null;fetch('notes.json').then(r=>r.json()).then(j=>NOTES=j).catch(()=>{});
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function norm(s){return String(s).toLowerCase().replace(/[’]/g,"'").replace(/[^a-z0-9']/g,'')}
+function toks(s){return s.split(/\s+/).filter(x=>norm(x))}
+function fmt(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function rx(b){const e=b.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return new RegExp((/^\w/.test(b)?'\\b':'')+e+(/\w$/.test(b)?'\\b':''))}
+function diffMine(mine,ref){const a=mine.map(norm),b=ref.map(norm),n=a.length,m=b.length,L=[...Array(n+1)].map(()=>Array(m+1).fill(0));
+ for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=a[i]===b[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+ const keep=new Set();let i=0,j=0;while(i<n&&j<m){if(a[i]===b[j]){keep.add(i);i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
+ return {html:mine.map((w,k)=>keep.has(k)?`<span class="mw">${esc(w)}</span>`:`<span class="wrong">${esc(w)}</span>`).join(' '),allOk:keep.size===n&&n===m}}
+function fitText(box,max){let f=max||18;box.style.fontSize=f+'px';while(box.scrollHeight>box.clientHeight+1&&f>12){f-=1;box.style.fontSize=f+'px'}}
+
+// ---------- notes sheet (darsnameh) ----------
+function openNotes(cueNum){
+ const sh=el(`<div class="sheet"><div class="shin"><div class="shhead"><b>📖 Notes · Level ${LEVEL}</b><button class="shx">✕ Close</button></div><div class="shbody"></div></div></div>`);
+ document.body.append(sh);sh.querySelector('.shx').onclick=()=>sh.remove();sh.onclick=e=>{if(e.target===sh)sh.remove()};
+ const body=sh.querySelector('.shbody');
+ if(!NOTES){body.innerHTML='<p>Loading…</p>';return}
+ const secs=NOTES[LEVEL]||[];let hit=secs.findIndex(s=>s.cues.includes(cueNum));
+ if(hit<0){let best=-1;secs.forEach((s,i)=>{if(s.cues.length&&Math.min(...s.cues)<=cueNum)best=i});hit=best}
+ body.innerHTML=secs.map((s,i)=>`<section class="${i===hit?'here':''}">${s.html}</section>`).join('');
+ const h=body.querySelector('.here');if(h)setTimeout(()=>h.scrollIntoView({block:'start'}),30)}
+
+// ---------- spectrogram ----------
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+ for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const ur=re[i+j],ui=im[i+j],k=i+j+len/2,vr=re[k]*cr-im[k]*ci,vi=re[k]*ci+im[k]*cr;re[i+j]=ur+vr;im[i+j]=ui+vi;re[k]=ur-vr;im[k]=ui-vi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
+function col(v){v=Math.max(0,Math.min(1,v));const r=Math.round(255*Math.min(1,v*1.8)),g=Math.round(255*Math.max(0,Math.min(1,(v-0.35)*1.7))),b=Math.round(255*(v<0.3?v*2.2:Math.max(0,(v-0.75)*4)));return `rgb(${r},${g},${b})`}
+const FMAX=5000,NB=12,COLMS=80;
+const BANDS=[...Array(NB+1)].map((_,i)=>90*Math.pow(5500/90,i/NB));
+function bandVals(mag,binHz){const o=new Float32Array(NB);for(let b=0;b<NB;b++){const k0=Math.max(1,Math.floor(BANDS[b]/binHz)),k1=Math.max(k0+1,Math.ceil(BANDS[b+1]/binHz));let s=0;for(let k=k0;k<k1&&k<mag.length;k++)s+=mag[k];o[b]=10*Math.log10(s/(k1-k0)+1e-12)}return o}
+function drawCol(ctx,x,cw,H,vals,top){const bh=H/NB;for(let b=0;b<NB;b++){const v=(vals[b]-(top-30))/30;if(v<=0.28)continue;ctx.fillStyle=col(v);ctx.fillRect(x+1,H-(b+1)*bh+1,Math.max(1,cw-2),Math.max(1,bh-2))}}
+function drawSpec(cv,buf,secWin){const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;ctx.fillStyle='#0b0f18';ctx.fillRect(0,0,W,H);
+ const sr=buf.sampleRate,d=buf.getChannelData(0),N=2048,hop=Math.round(sr*COLMS/1000),win=new Float32Array(N).map((_,i)=>0.5-0.5*Math.cos(2*Math.PI*i/(N-1)));
+ const cols=[],all=[];for(let p=0;p+N<d.length;p+=hop){const re=new Float32Array(N),im=new Float32Array(N);for(let i=0;i<N;i++)re[i]=d[p+i]*win[i];fft(re,im);const mag=new Float32Array(N/2);for(let k=0;k<N/2;k++)mag[k]=re[k]*re[k]+im[k]*im[k];const v=bandVals(mag,sr/N);cols.push(v);v.forEach(x=>all.push(x))}
+ all.sort((a,b)=>a-b);const top=all[Math.floor(all.length*0.98)]||0;const cw=W/secWin*COLMS/1000;
+ cols.forEach((v,i)=>drawCol(ctx,Math.floor(i*cw),Math.floor(cw),H,v,top));return d.length/sr}
+let ACX=null;function acx(){if(!ACX)ACX=new (window.AudioContext||window.webkitAudioContext)();if(ACX.state==='suspended')ACX.resume();return ACX}
+function decode(ab){return new Promise((res,rej)=>{acx().decodeAudioData(ab,res,rej)})}
+function specRecorder(box,cueNum,done,opts){
+ opts=opts||{};const c=CUE(cueNum);
+ const w=el(`<div class="spec">
+  <div class="srow"><button class="sp film">▶ 🎬 Film</button><div class="cvw"><canvas></canvas><i class="ph"></i></div></div>
+  <div class="srow"><button class="sp you" disabled>▶ 🎤 You</button><div class="cvw"><canvas></canvas><i class="ph"></i></div></div>
+  <div class="line"><button class="rec">● Record</button><span class="small tries">Say it. Compare the colours. Try as many times as you like.</span></div></div>`);
+ box.append(w);
+ const [cf,cy]=[...w.querySelectorAll('canvas')],[pf,py]=[...w.querySelectorAll('.ph')],dpr=Math.min(2,devicePixelRatio||1);
+ [cf,cy].forEach(cv=>{cv.width=Math.round((w.clientWidth||330)*dpr);cv.height=Math.round(90*dpr)});
+ let win=4,filmUrl=A('e1_'+String(cueNum).padStart(3,'0')),youUrl=null,tries=0;
+ const fa=new Audio(filmUrl);
+ fetch(filmUrl).then(r=>r.arrayBuffer()).then(decode).then(b=>{win=Math.max(2.5,b.duration*1.6);drawSpec(cf,b,win)}).catch(()=>{});
+ function head(au,ph){ph.style.display='block';const st=()=>{if(au.paused||au.ended){ph.style.display='none';return}ph.style.left=Math.min(100,au.currentTime/win*100)+'%';requestAnimationFrame(st)};requestAnimationFrame(st)}
+ w.querySelector('.film').onclick=()=>{fa.currentTime=0;fa.play();head(fa,pf)};
+ const yb=w.querySelector('.you');let ya=null;yb.onclick=()=>{if(!ya)return;ya.currentTime=0;ya.play();head(ya,py)};
+ const r=w.querySelector('.rec');let mr=null,chunks=[],live=null;
+ r.onclick=async()=>{
+  if(mr&&mr.state==='recording'){mr.stop();return}
+  try{const s=await navigator.mediaDevices.getUserMedia({audio:true});const ctx=acx();
+   const an=ctx.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=0.2;ctx.createMediaStreamSource(s).connect(an);
+   const g=cy.getContext('2d');g.fillStyle='#0b0f18';g.fillRect(0,0,cy.width,cy.height);
+   const fd=new Float32Array(an.frequencyBinCount),t0=performance.now(),cwp=cy.width/win*COLMS/1000;let lastI=-1;
+   live=()=>{if(!mr||mr.state!=='recording')return;const i=Math.floor((performance.now()-t0)/COLMS);
+    if(i!==lastI&&i*cwp<cy.width){lastI=i;an.getFloatFrequencyData(fd);const mag=fd.map(x=>Math.pow(10,x/10));drawCol(g,Math.floor(i*cwp),Math.floor(cwp),cy.height,bandVals(mag,ctx.sampleRate/2048),-38)}
+    requestAnimationFrame(live)};
+   mr=new MediaRecorder(s);chunks=[];mr.ondataavailable=e=>chunks.push(e.data);
+   mr.onstop=()=>{s.getTracks().forEach(t=>t.stop());r.classList.remove('on');r.textContent='● Try again';tries++;
+    const blob=new Blob(chunks,{type:mr.mimeType});youUrl=URL.createObjectURL(blob);ya=new Audio(youUrl);yb.disabled=false;
+    w.querySelector('.tries').textContent='Try '+tries+'. Play both and compare. Again if you like.';
+    blob.arrayBuffer().then(decode).then(b=>drawSpec(cy,b,win)).catch(()=>{});
+    done&&done(tries)};
+   mr.start();r.classList.add('on');r.textContent='■ Stop';requestAnimationFrame(live)}
+  catch(e){w.querySelector('.tries').textContent='No microphone here. Say it out loud.';done&&done(1)}};
+ return w}
+
+// ---------- film player ----------
+/* o: seg, from,to, mode 'watch'|'gap', subs, items:{cue:{type:'gap',blanks:[..]}|{type:'count'}|{type:'check',..}}, loopCue, onReady, onDone */
+function filmPlayer(box,o){
+ const S=SEG[o.seg];
+ if(o.loopCue){const c0=CUE(o.loopCue);o.from=c0[1]-0.3;o.to=c0[2]+0.4;o.subs=true}
+ const cues=CUES.filter(c=>c[1]>=o.from-0.5&&c[2]<=o.to+0.5);
+ const w=el(`<div class="fp">
+  <div class="vwrap"><video playsinline webkit-playsinline disablepictureinpicture preload="auto" src="${S.src}"></video><div class="big">▶</div><div class="load">Loading…</div></div>
+  <div class="seek"><span class="tm el">0:00</span><div class="sk"><input type="range" min="0" max="1000" value="0"><div class="marks"></div></div><span class="tm rm">-0:00</span></div>
+  <div class="tbox"><div class="tline"></div></div>
+  <div class="ctl">
+   <button data-a="prev">⏮<small>Line</small></button>
+   <button data-a="back5">↺<small>−5s</small></button>
+   <button data-a="play" class="pp">▶</button>
+   <button data-a="fwd5">↻<small>+5s</small></button>
+   <button data-a="loop">🔁<small>Loop</small></button>
+   <button data-a="speed">1×<small>Speed</small></button>
+   <button data-a="subs" class="${o.subs?'on':''}">CC<small>${o.subs?'On':'Off'}</small></button>
+   <button data-a="notes">📖<small>Notes</small></button>
+   <button data-a="bigscr">⛶<small>Big</small></button>
+  </div>
+  ${REVIEW&&!o.loopCue?'<button data-a="skip" class="rv">⏭ REVIEW: jump to next stop</button>':''}</div>`);
+ const panel=el('<div class="panel"></div>');
+ box.append(w);box.append(panel);
+ {const tk=box.querySelector(':scope>.task');if(tk)tk.onclick=()=>tk.classList.toggle('open')}
+ const v=w.querySelector('video'),tl=w.querySelector('.tline'),tb=w.querySelector('.tbox'),pp=w.querySelector('.pp'),big=w.querySelector('.big'),load=w.querySelector('.load'),rng=w.querySelector('.seek input'),elT=w.querySelector('.el'),rmT=w.querySelector('.rm');
+ const T=()=>v.currentTime+S.off, seek=t=>{v.currentTime=Math.max(0,t-S.off)};
+ let saved={},askC=null,subs=!!o.subs,loop=null,stopAt=null,done=new Set(),waiting=false,rates=[1,0.75,0.5],ri=0,finished=false,lastShown=null,dragging=false;
+ const myGen=gen;
+ // stop markers on seek bar
+ if(o.items&&!o.loopCue){const mk=w.querySelector('.marks');Object.keys(o.items).forEach(k=>{const c=CUE(+k);if(!c)return;const m=document.createElement('i');m.style.left=((c[2]-o.from)/(o.to-o.from)*100)+'%';m.dataset.c=k;mk.append(m)})}
+ if(o.loopCue)w.querySelector('.seek').style.display='none';
+ v.addEventListener('loadedmetadata',()=>{seek(o.from);load.style.display='none'},{once:true});
+ v.addEventListener('waiting',()=>{load.style.display='flex'});v.addEventListener('playing',()=>{load.style.display='none'});
+ v.addEventListener('webkitendfullscreen',()=>{panel.prepend(el('<div class="fb try">This app opened the film full screen, so the text and buttons were hidden. Open the page in Safari for the full player.</div>'))});
+ rng.addEventListener('input',()=>{dragging=true;const t=o.from+rng.value/1000*(o.to-o.from);elT.textContent=fmt(t-o.from);rmT.textContent='-'+fmt(o.to-t)});
+ rng.addEventListener('change',()=>{dragging=false;if(waiting)return;const t=o.from+rng.value/1000*(o.to-o.from);seek(t);finished=false;lastShown=null});
+ function setRate(r){v.playbackRate=r;v.preservesPitch=true;v.webkitPreservesPitch=true}
+ function playV(){if(waiting)return;if(T()>=o.to-0.1&&!loop)seek(o.from);v.play().catch(()=>{});}
+ v.onplay=()=>{pp.textContent='❚❚';big.style.display='none';box.classList.add('started')};
+ v.onpause=()=>{pp.textContent='▶';if(!waiting)big.style.display='flex'};
+ big.onclick=playV;v.onclick=()=>{v.paused?playV():v.pause()};
+ function cueAt(t){return cues.find(c=>t>=c[1]-0.05&&t<=c[2]+0.05)}
+ function lastCueBefore(t){let r=null;cues.forEach(c=>{if(c[1]<=t+0.05)r=c});return r}
+ function setLine(h){tl.innerHTML=h;fitText(tb,18)}
+ function showSub(c){if(waiting)return;const key=(c?c[0]:0)+'|'+subs;if(key===lastShown)return;lastShown=key;
+  if(!c){setLine(subs?'':'');return}
+  const it=o.items&&o.items[c[0]];
+  if(o.mode==='gap'&&it&&!done.has(c[0])&&it.type!=='check'){setLine('');return}
+  setLine(subs?esc(c[3]):'')}
+ function tick(){
+  if(gen!==myGen){v.pause();v.removeAttribute('src');v.load();return}
+  const t=T();
+  if(!dragging&&!o.loopCue){rng.value=Math.round(Math.max(0,Math.min(1,(t-o.from)/(o.to-o.from)))*1000);elT.textContent=fmt(t-o.from);rmT.textContent='-'+fmt(o.to-t)}
+  showSub(cueAt(t));
+  if(!v.paused){
+   if(loop&&t>=loop[1]){seek(loop[0])}
+   else if(stopAt!==null&&t>=stopAt){stopAt=null;v.pause()}
+   else if(!loop&&o.items){for(const c of cues){const it=o.items[c[0]];if(it&&!done.has(c[0])&&t>=c[2]+0.02&&t<c[2]+1.5){v.pause();ask(c,it);break}}}
+   if(!loop&&t>=o.to&&!finished){v.pause();finished=true;end()}
+  }
+  requestAnimationFrame(tick)}
+ requestAnimationFrame(tick);
+ function playLine(c,rate){loop=null;markLoop();setRate(rate||rates[ri]);seek(c[1]-0.25);stopAt=c[2]+0.3;v.play().catch(()=>{})}
+ function markLoop(){w.querySelector('[data-a=loop]').classList.toggle('on',!!loop)}
+ w.onclick=e=>{const btn=e.target.closest('.ctl button,.rv');if(!btn)return;const a=btn.dataset.a;
+  if(a==='play'){v.paused?playV():v.pause()}
+  if(a==='back5'||a==='prev'){if(waiting&&askC){const c=askC;saved[c[0]]={v:[...tl.querySelectorAll('input')].map(x=>x.value),n:(panel.querySelector('input.num')||{}).value};waiting=false;askC=null;box.classList.remove('asking');panel.innerHTML='<div class="fb try">↺ Watching again. The film stops at the gap again.</div>';lastShown=null;seek(Math.max(o.from,c[1]-5));playV();return}}
+  if(a==='back5'){seek(Math.max(o.from,T()-5))}
+  if(a==='fwd5'){if(waiting)return;let tg=Math.min(o.to-0.2,T()+5);const nx=cues.find(c=>o.items&&o.items[c[0]]&&!done.has(c[0])&&c[2]>T()+0.05&&c[2]<tg);if(nx)tg=Math.min(tg,nx[1]-0.2);seek(tg)}
+  if(a==='prev'){const c=lastCueBefore(T()-0.6);if(c)playLine(c)}
+  if(a==='loop'){if(loop){loop=null}else{const c=askC&&waiting?askC:(cueAt(T())||lastCueBefore(T()));if(c){loop=[c[1]-0.25,c[2]+0.3];seek(loop[0]);stopAt=null;v.play().catch(()=>{})}}markLoop()}
+  if(a==='speed'){ri=(ri+1)%rates.length;setRate(rates[ri]);btn.innerHTML=(rates[ri]===1?'1':rates[ri])+'×<small>Speed</small>';btn.classList.toggle('on',ri>0)}
+  if(a==='subs'){subs=!subs;btn.innerHTML='CC<small>'+(subs?'On':'Off')+'</small>';btn.classList.toggle('on',subs);lastShown=null}
+  if(a==='notes'){v.pause();const c=askC||cueAt(T())||lastCueBefore(T())||cues[0];openNotes(c?c[0]:1)}
+  if(a==='bigscr'){box.classList.toggle('bigmode');btn.innerHTML=box.classList.contains('bigmode')?'✕<small>Small</small>':'⛶<small>Big</small>';setTimeout(()=>fitText(tb,18),50)}
+  if(a==='skip'){const nx=cues.find(c=>o.items&&o.items[c[0]]&&!done.has(c[0])&&c[2]>T()+0.1);seek(nx?nx[1]-1.5:o.to-2);finished=false;playV()}
+ };
+ function lineTools(c){const t=el(`<div class="line"><button class="play">🔁 Hear line</button><button class="play slow">🐢 Slow</button></div>`);
+  t.children[0].onclick=()=>playLine(c,1);t.children[1].onclick=()=>playLine(c,0.6);return t}
+ function resume(c){done.add(c[0]);waiting=false;askC=null;panel.innerHTML='';box.classList.remove('asking');lastShown=null;
+  const mk=w.querySelector(`.marks i[data-c="${c[0]}"]`);if(mk)mk.classList.add('dn');seek(c[2]+0.04);playV()}
+ function sentenceCard(c,mineHtml){return el(`<div class="card"><div class="orig">🎬 ${esc(c[3])}</div>${mineHtml?`<div class="yourv"><span class="lbl">Your version (not the film):</span> ${mineHtml}</div>`:''}</div>`)}
+ function ask(c,it){waiting=true;askC=c;big.style.display='none';panel.innerHTML='';box.classList.add('asking');
+  if(it.type==='check'){setLine(esc(c[3]));
+   panel.append(el(task('Answer:',it.q)));const q=el('<div></div>');panel.append(q);
+   choices(q,it.opts,()=>{const g=el('<button class="go">Continue watching ▶</button>');g.onclick=()=>resume(c);q.append(g)},it.good,it.try);return}
+  if(it.type==='gap'){
+   let h=esc(c[3]);it.blanks.forEach((b,k)=>{const wds=b.split(/\s+/).length;h=h.replace(rx(b),`<input class="gap${wds>2?' long':''}" data-k="${k}" style="width:${Math.min(96,Math.max(4.5,b.length*0.62+1.5))}${wds>2?'%':'em'}" autocomplete="off" autocapitalize="off" spellcheck="false">`)});
+   setLine(h);const n=it.blanks.length,sent=it.blanks.some(b=>/[.?!]$/.test(b));
+   panel.append(el(task('Fill',(sent?'the missing sentence':'the missing word'+(n>1?'s':''))+' in the box under the film. Use 🔁 and 🐢 as much as you like. Tap <b>Done</b> when you finish.')));
+   panel.append(lineTools(c));const dn=el('<button class="go">Done</button>');panel.append(dn);
+   if(saved[c[0]])tl.querySelectorAll('input').forEach((x,k)=>x.value=saved[c[0]].v[k]||'');
+   setTimeout(()=>{const f=tl.querySelector('input');f&&f.focus({preventScroll:true})},60);
+   dn.onclick=()=>{const ins=[...tl.querySelectorAll('input')];const ans=ins.map(x=>x.value.trim());
+    let mine=c[3];it.blanks.forEach((b,k)=>{mine=mine.replace(rx(b),ans[k]||'___')});
+    const ok=it.blanks.every((b,k)=>toks(ans[k]||'').map(norm).join(' ')===toks(b).map(norm).join(' '));dn.remove();
+    let corr=esc(c[3]);it.blanks.forEach(b=>{corr=corr.replace(rx(b),`<b class="okw">${esc(b)}</b>`)});setLine(corr);
+    const d=ok?null:diffMine(toks(mine),toks(c[3]));
+    panel.innerHTML='';panel.append(el(`<div class="fb ${ok?'good':'try'}">${ok?'✓ Correct!':'Not quite. The film line is in the box.'}</div>`));
+    repeatStep(c,d&&d.html)};return}
+  if(it.type==='count'){
+   setLine('');
+   panel.append(el(task('Count','the words you hear. Type the number (or use − +). Boxes appear: write the words you hear. Tap <b>Done</b> when you finish.')));
+   panel.append(lineTools(c));
+   const st=el(`<div class="stepper"><button>−</button><input class="num" type="number" inputmode="numeric" min="1" max="20" placeholder="?"><button>+</button></div>`);panel.append(st);
+   const num=st.querySelector('input');
+   function boxes(){const n=Math.max(0,Math.min(20,parseInt(num.value)||0));const old=[...tl.querySelectorAll('input')].map(x=>x.value);
+    if(!n){setLine('');return}
+    setLine([...Array(n)].map((_,k)=>`<input class="gap wb" value="${esc(old[k]||'')}" autocomplete="off" autocapitalize="off" spellcheck="false">`).join(' '))}
+   num.oninput=boxes;
+   if(saved[c[0]]&&saved[c[0]].n){num.value=saved[c[0]].n;boxes();tl.querySelectorAll('input').forEach((x,k)=>x.value=saved[c[0]].v[k]||'')}
+   st.children[0].onclick=()=>{num.value=Math.max(1,(parseInt(num.value)||1)-1);boxes()};
+   st.children[2].onclick=()=>{num.value=Math.min(20,(parseInt(num.value)||0)+1);boxes()};
+   const dn=el('<button class="go">Done</button>');panel.append(dn);
+   dn.onclick=()=>{const n=parseInt(num.value)||0;if(!n){num.focus();return}
+    const ref=toks(c[3]),mine=[...tl.querySelectorAll('input')].map(x=>x.value.trim()).filter(Boolean);
+    const d=diffMine(mine,ref);setLine(esc(c[3]));
+    panel.innerHTML='';
+    panel.append(el(`<div class="fb ${n===ref.length?'good':'try'}">${n===ref.length?'✓ Yes, '+ref.length+' words!':'It has <b>'+ref.length+'</b> words. You said '+n+'.'}</div>`));
+    repeatStep(c,mine.length&&!d.allOk?d.html:null)}}
+ }
+ function repeatStep(c,mineHtml){
+  panel.append(el(task('Repeat','the film line. Record yourself and compare the colours with the film. One try is enough; more if you like.')));
+  panel.append(sentenceCard(c,mineHtml));
+  const rc=el('<div></div>');panel.append(rc);
+  specRecorder(rc,c[0],()=>{if(panel.querySelector('.go.cont'))return;const g=el('<button class="go cont">Continue watching ▶</button>');g.onclick=()=>resume(c);panel.append(g)});
+  panel.scrollTop=0}
+ function end(){panel.innerHTML='';box.classList.remove('asking');const it=o.items||{};
+  if(o.loopCue){finished=false;return}
+  const nx=el(`<button class="go">Next: practice →</button>`);nx.onclick=()=>next.click();
+  panel.append(el(`<div class="fb good">✓ End of this part.</div>`));panel.append(nx);
+  const again=el('<button class="opt">↺ Watch this part again</button>');again.onclick=()=>{finished=false;panel.innerHTML='';done=new Set(o.mode==='gap'?Object.keys(it).map(Number):[]);seek(o.from);playV()};panel.append(again);
+  o.onDone&&o.onDone()}
+ if(o.loopCue){const c=CUE(o.loopCue);setLine(esc(c[3]));waiting=false;o.onReady&&o.onReady(panel,c);showSub=()=>{}}
+ return {video:v}
+}
+
+// ---------- line player (practice pages): one film line on video ----------
+function linePlayer(box,cueNum,opt){opt=opt||{};const c=CUE(cueNum),S=cueNum<=32?SEG.s1:SEG.s2;
+ const w=el(`<div class="lp"><div class="vwrap small"><video playsinline webkit-playsinline disablepictureinpicture preload="metadata" src="${S.src}#t=${(c[1]-S.off).toFixed(2)}"></video></div>
+  <div class="line"><button class="play">▶ Watch line</button><button class="play slow">🐢 Slow</button>${opt.subs?'':'<button class="play cc">CC</button>'}</div>${opt.subs?`<div class="lpt">${esc(c[3])}</div>`:'<div class="lpt" style="display:none"></div>'}</div>`);
+ box.append(w);const v=w.querySelector('video');let stop=0;const myGen=gen;
+ const go=r=>{document.querySelectorAll('.lp video').forEach(x=>{if(x!==v)x.pause()});v.playbackRate=r;v.preservesPitch=true;v.webkitPreservesPitch=true;v.currentTime=c[1]-S.off-0.25;stop=c[2]-S.off+0.3;v.play().catch(()=>{});const tk=()=>{if(gen!==myGen){v.pause();return}if(!v.paused&&v.currentTime>=stop){v.pause();return}requestAnimationFrame(tk)};requestAnimationFrame(tk)};
+ const bs=w.querySelectorAll('button');bs[0].onclick=()=>go(1);bs[1].onclick=()=>go(0.6);
+ if(bs[2])bs[2].onclick=()=>{const t=w.querySelector('.lpt');t.textContent=c[3];t.style.display=t.style.display==='none'?'block':'none'};
+ return w}
+
+// ---------- practice blocks ----------
+function sec(b,title){const s=el(`<div class="psec"><h3>${title}</h3></div>`);b.append(s);return s}
+let PDONE=0,PNEED=0;function pdone(){PDONE++;if(PDONE>=PNEED)unlock()}
+function findMistake(box,cueNum,shown,wrong,right){PNEED++;
+ box.append(el(task('Watch','the line. One written word is wrong. Tap it.')));linePlayer(box,cueNum,{subs:false});
+ const ws=toks(shown);const line=el(`<div class="fmline">${ws.map((x,i)=>`<span class="fmw" data-i="${i}">${esc(x)}</span>`).join(' ')}</div>`);box.append(line);
+ const fb=el('<div></div>');box.append(fb);let tries=0;
+ line.onclick=e=>{const s=e.target.closest('.fmw');if(!s||line.dataset.d)return;
+  if(norm(s.textContent)===norm(wrong)){line.dataset.d=1;s.classList.add('wrong');s.insertAdjacentHTML('afterend',` <b class="okw">${esc(right)}</b>`);fb.innerHTML='<div class="fb good">✓ Yes! The film says <b>'+esc(right)+'</b>.</div>';pdone()}
+  else{tries++;s.classList.add('nope');fb.innerHTML='<div class="fb try">Not that one. Watch again'+(tries>1?' — try 🐢 Slow':'')+'.</div>'}}}
+function shadow(box,cueNum,label,part){PNEED++;
+ box.append(el(`<div class="shl">${label}</div>`));linePlayer(box,cueNum,{subs:true});
+ if(part)box.append(el(`<div class="card"><div class="orig">Say: <b>${esc(part)}</b></div></div>`));
+ let once=false;specRecorder(box,cueNum,()=>{if(!once){once=true;pdone()}})}
+function mcq(box,q,opts,good,tr){PNEED++;box.append(el(`<div class="q">${q}</div>`));const d=el('<div></div>');box.append(d);choices(d,opts,pdone,good||'Yes!',tr||'Try again.')}
+function matchPairs(box,pairs,instr){PNEED++;
+ box.append(el(task('Match',instr||'Tap a word, then its meaning.')));
+ const L=el('<div class="mcol"></div>'),R=el('<div class="mcol"></div>'),g=el('<div class="mgrid"></div>');g.append(L,R);box.append(g);
+ const sh=[...pairs.keys()].sort(()=>Math.random()-0.5);let sel=null,ok=0;
+ pairs.forEach((p,i)=>{const a=el(`<button class="mb">${esc(p[0])}</button>`);a.dataset.i=i;a.onclick=()=>{if(a.disabled)return;L.querySelectorAll('.mb').forEach(x=>x.classList.remove('sel'));a.classList.add('sel');sel=i};L.append(a)});
+ sh.forEach(i=>{const bt=el(`<button class="mb">${esc(pairs[i][1])}</button>`);bt.onclick=()=>{if(sel===null||bt.disabled)return;
+  if(sel===i){bt.disabled=true;bt.classList.add('ok');const a=L.querySelector(`[data-i="${i}"]`);a.disabled=true;a.classList.remove('sel');a.classList.add('ok');sel=null;ok++;if(ok===pairs.length){box.append(el('<div class="fb good">✓ All matched!</div>'));pdone()}}
+  else{bt.classList.add('nope');setTimeout(()=>bt.classList.remove('nope'),600)}};R.append(bt)})}
+function fillSent(box,items){// items: [sentence with ___, answer, [options]]
+ items.forEach(([s,a,opts])=>{PNEED++;const q=el(`<div class="q">${esc(s).replace('___','<span class="blank">___</span>')}</div>`);box.append(q);const d=el('<div></div>');box.append(d);
+  choices(d,opts.map(o=>({t:o,ok:o===a})),()=>{q.querySelector('.blank').textContent=a;q.querySelector('.blank').classList.add('okw');pdone()},'Yes!','Try again.')})}
+function useIt(box,prompt){PNEED++;box.append(el(task('Make',prompt)));const ta=el('<textarea class="free" rows="2" placeholder="Write your sentence in English"></textarea>');box.append(ta);
+ const rc=el('<div></div>');box.append(rc);let once=false;
+ const b=el('<button class="go">Done</button>');box.append(b);b.onclick=()=>{if(!ta.value.trim()){ta.focus();return}b.remove();box.append(el('<div class="fb good">✓ Saved. Now say it out loud and record it.</div>'));recorder(rc,()=>{if(!once){once=true;pdone()}})}}
+function bodyMap(box){PNEED++;
+ const P={head:[49,8],throat:[50,21],arm:[29,40],stomach:[50,44],hand:[19,58],leg:[57,78],foot:[63,96]};
+ const order=['leg','stomach','throat','head','hand','arm','foot'];let k=0;
+ const ins=el(task('Tap','the <span class="tgt">leg</span> on the picture.'));box.append(ins);
+ const pic=el(`<div class="bmap"><img src="body.jpg" alt="A man standing"></div>`);box.append(pic);
+ Object.entries(P).forEach(([n,[x,y]])=>{const d=el(`<button class="hot" style="left:${x}%;top:${y}%" aria-label="${n}"></button>`);d.dataset.n=n;pic.append(d)});
+ const fb=el('<div></div>');box.append(fb);
+ pic.onclick=e=>{const h=e.target.closest('.hot');if(!h||k>=order.length)return;
+  if(h.dataset.n===order[k]){h.classList.add('ok');h.textContent=order[k];k++;fb.innerHTML='<div class="fb good">✓ '+order[k-1]+'</div>';
+   if(k<order.length)ins.querySelector('.tgt').textContent=order[k];else{ins.innerHTML='<span class="lab">👉 YOUR TASK</span><b>Done!</b> You know 7 body parts.';pdone()}}
+  else{h.classList.add('nope');setTimeout(()=>h.classList.remove('nope'),500);fb.innerHTML='<div class="fb try">That is not the '+order[k]+'. Try again.</div>'}}}
+function sortTwo(box,items,a,b){PNEED++;// items [text, 'a'|'b']
+ box.append(el(task('Sort',`each line: is it a <b>${a}</b> or an <b>${b}</b>?`)));let left=items.length;
+ items.forEach(([t,k])=>{const r=el(`<div class="srt"><div class="st">${esc(t)}</div><button class="opt sm">${a}</button><button class="opt sm">${b}</button></div>`);box.append(r);
+  const [x,y]=r.querySelectorAll('button');const pick=(btn,kk)=>{if(r.dataset.d)return;if(kk===k){r.dataset.d=1;btn.classList.add('good');left--;if(!left)pdone()}else{btn.classList.add('bad');setTimeout(()=>btn.classList.remove('bad'),600)}};
+  x.onclick=()=>pick(x,'a');y.onclick=()=>pick(y,'b')})}
+function exprCards(box,list){list.forEach(([e,mean,cueNum])=>{const c=el(`<div class="card expr"><b>${esc(e)}</b><div class="small">${mean}</div></div>`);box.append(c);if(cueNum)linePlayer(c,cueNum,{subs:true})})}
+
+window.TAB='c';
+
+const GAPS={
+ A:{1:{13:{type:'gap',blanks:['count']},24:{type:'gap',blanks:['Look']},26:{type:'count'},31:{type:'gap',blanks:['name']}},
+    2:{2:{type:'gap',blanks:['help me out']},17:{type:'gap',blanks:['engine']},18:{type:'gap',blanks:['Get him out of here.']},22:{type:'gap',blanks:['far']},25:{type:'gap',blanks:['absolutely']}},
+    3:{17:{type:'gap',blanks:['Get him away from the engine.']},20:{type:'gap',blanks:['contractions']},21:{type:'gap',blanks:['pregnant']},22:{type:'gap',blanks:['How far apart are they coming?']},25:{type:'gap',blanks:['still']},27:{type:'gap',blanks:['fumes']},28:{type:'gap',blanks:['occur','call out for me']}}},
+ B:{1:{33:{type:'gap',blanks:['stomach']},40:{type:'gap',blanks:['Come']},41:{type:'count'},47:{type:'gap',blanks:['Stay']},49:{type:'gap',blanks:['Thanks']}},
+    2:{34:{type:'gap',blanks:['lifeguard']},35:{type:'count'},37:{type:'gap',blanks:['You go get me a pen.']},47:{type:'gap',blanks:['Dude']}},
+    3:{33:{type:'gap',blanks:['tilted']},35:{type:'gap',blanks:['You need to seriously think about giving that license back.']},44:{type:'gap',blanks:['Get her up! Get her out of there!']}}}};
+const PR={A:{
+ 1(b){let s=sec(b,'1 · Find the mistake');findMistake(s,24,"Listen to me! Look at her! You're gonna be okay.",'her','me');findMistake(s,26,'Hey! You! Go here!','Go','Come');
+  s=sec(b,'2 · Shadowing: say it like Jack');shadow(s,32,'One word','Jack!');shadow(s,26,'A few words');shadow(s,24,'Sentences');
+  s=sec(b,'3 · Understand the story');mcq(s,'Where are the people?',[{t:'On a beach',ok:true},{t:'In a city'},{t:'On a ship'}]);mcq(s,'What does Jack do?',[{t:'He helps people',ok:true},{t:'He sleeps'},{t:'He takes photos'}]);
+  s=sec(b,"4 · Words: Jack's action words");matchPairs(s,[['help','do something for a person'],['look','use your eyes'],['come','move to me'],['sit','put your body on a chair'],['stay','don\'t go']]);
+  s=sec(b,'5 · Useful expressions');exprCards(s,[['Help me!','Please do something for me, now.'],['Come here!','Move to me.',26],['Look at me!','Use your eyes. See me.']]);
+  mcq(s,'Your friend is far away. You need him. What do you say?',[{t:'Come here!',ok:true},{t:'Look at me!'},{t:'Thanks.'}]);useIt(s,'a short sentence for a friend with <b>Come</b> or <b>Look</b>. Example: <i>Look at this!</i>')},
+ 2(b){let s=sec(b,'1 · Find the mistake');findMistake(s,7,'Stay away from the fire! Stay there!','fire','gas');findMistake(s,22,'How far apart are they going?','going','coming');
+  s=sec(b,'2 · Shadowing');shadow(s,25,'One word','absolutely');shadow(s,2,'A few words','help me out');shadow(s,25,'Sentences');
+  s=sec(b,'3 · Understand the story');mcq(s,'Why must they move the man?',[{t:'He is near the engine',ok:true},{t:'He is in the water'},{t:'He is cold'}]);mcq(s,'How many months pregnant is the woman?',[{t:'Nearly eight',ok:true},{t:'Three'},{t:'Nine'}]);mcq(s,'What does Jack tell the man with the cut?',[{t:'Sit absolutely still',ok:true},{t:'Walk to the water'},{t:'Help the woman'}]);
+  s=sec(b,'4 · Phrasal verbs from the film');matchPairs(s,[['help (me) out','help me (friendly)'],['stay away (from)','don\'t go near'],['come on','hurry / let\'s go'],['get (him) out (of here)','take him away from this place'],['call out (for)','shout to get someone'],['come over (here)','come to where I am']]);
+  fillSent(s,[['Can you help me ___ with this box?','out',['out','on','up']],['___ away from the fire!','Stay',['Stay','Come','Call']],['Come ___! We\'re late.','on',['on','out','away']],['If you need me, call ___ for me.','out',['out','on','back']]]);
+  useIt(s,'a sentence about your day with one phrasal verb from the film.');
+  s=sec(b,'5 · Useful expressions');exprCards(s,[['Give me a hand.','Help me (often with something heavy).'],['On the count of three.','We do it together when I say "three".',13]]);
+  mcq(s,'Your friend\'s sofa is heavy. What do you say?',[{t:'Let me give you a hand.',ok:true},{t:'On the count of three.'},{t:'Stay away!'}]);useIt(s,'a sentence with <b>give me a hand</b> or <b>on the count of three</b>.')},
+ 3(b){let s=sec(b,'1 · Find the mistake');findMistake(s,28,'Stay with her. If her contractions occur any closer than five minutes apart, call out for me!','five','three');findMistake(s,27,'I need you to get this woman away from these flames. Take her over there.','flames','fumes');
+  s=sec(b,'2 · Shadowing');shadow(s,20,'One word','contractions');shadow(s,25,'A few words','sit absolutely still');shadow(s,28,'Sentences');
+  s=sec(b,'3 · Understand the story');mcq(s,'Why does Jack move the pregnant woman?',[{t:'The fumes are dangerous',ok:true},{t:'She is cold'},{t:'She wants to see the sea'}]);mcq(s,'What should the big man do if the contractions come faster?',[{t:'Call out for Jack',ok:true},{t:'Take her to the water'},{t:'Wait quietly'}]);mcq(s,'Jack says "You gotta be kidding me." How does he feel?',[{t:'He can\'t believe this is happening',ok:true},{t:'He is happy'},{t:'He is bored'}]);
+  s=sec(b,'4 · Medical questions & instructions');sortTwo(s,[['How many months pregnant are you?','a'],['How far apart are they coming?','a'],['You have to sit absolutely still.','b'],['Take her over there.','b'],['Do you understand me?','a'],['Stay with her.','b']],'question','instruction');
+  mcq(s,'A hurt man starts to move his neck. You say:',[{t:'You have to sit absolutely still.',ok:true},{t:'How far apart are they coming?'},{t:'Take her over there.'}]);mcq(s,'You want to know how often her pain comes. You ask:',[{t:'How far apart are they coming?',ok:true},{t:'How many months pregnant are you?'},{t:'Do you understand me?'}]);
+  useIt(s,'You are a doctor. Write one <b>question</b> and one <b>instruction</b> for a patient.');
+  s=sec(b,'5 · Useful expressions');exprCards(s,[['You gotta be kidding me.','I can\'t believe this! (informal, surprised and annoyed)'],['Stay with her.','Don\'t leave her alone.',28],['Listen to me! Look at me!','Get a scared person\'s attention and calm them.',24]]);
+  useIt(s,'a short dialogue line with <b>You gotta be kidding me</b> about a real situation.')}},
+B:{
+ 1(b){let s=sec(b,'1 · Find the mistake');findMistake(s,37,'Yeah, good idea. You go get me a cup.','cup','pen');findMistake(s,49,"They're all bad. Thanks.",'bad','good');
+  s=sec(b,'2 · Shadowing');shadow(s,49,'One word','Thanks.');shadow(s,40,'A few words');shadow(s,37,'Sentences');
+  s=sec(b,'3 · Understand the story');mcq(s,'What does Jack need?',[{t:'A pen',ok:true},{t:'Water'},{t:'A phone'}]);mcq(s,'At the end, is the woman okay?',[{t:'Yes, she breathes',ok:true},{t:'No'}]);
+  s=sec(b,'4 · Words: body parts');bodyMap(s);mcq(s,'Jack says: "You\'re blowing air into her ___."',[{t:'stomach',ok:true},{t:'leg'},{t:'hand'}]);
+  s=sec(b,'5 · Useful expressions');exprCards(s,[['Come on!','Hurry! / You can do it!',40],['Thanks.','Thank you (short).',49],['You okay?','Are you okay?',45]]);
+  useIt(s,'a short line for a friend with <b>You okay?</b> or <b>Come on!</b>')},
+ 2(b){let s=sec(b,'1 · Find the mistake');findMistake(s,34,"You sure? That's exactly what I was doing. I'm a firefighter. I'm licensed.",'firefighter','lifeguard');findMistake(s,47,"Stay with her. Dude, I'm not going home.",'home','anywhere');
+  s=sec(b,'2 · Shadowing');shadow(s,34,'One word','lifeguard');shadow(s,47,'A few words',"Dude, I'm not going anywhere.");shadow(s,35,'Sentences');
+  s=sec(b,'3 · Understand the story');mcq(s,'What is wrong with Boone\'s help?',[{t:'Her head is not tilted back far enough',ok:true},{t:'He is too slow'},{t:'He is not strong'}]);mcq(s,'What does Jack think about Boone\'s license?',[{t:'He should give it back (a joke)',ok:true},{t:'It is very good'},{t:'He wants one too'}]);
+  s=sec(b,'4 · Phrasal verbs from the film');matchPairs(s,[['give back','return'],['get (her) up','help her stand'],['go get','go and bring'],['tilt back','move your head backwards'],['get (her) out (of there)','take her away from that place']]);
+  fillSent(s,[['Please give my book ___.','back',['back','up','out']],['___ up! It\'s seven o\'clock.','Get',['Get','Give','Go']],['Can you go ___ me some water?','get',['get','give','tilt']]]);
+  useIt(s,'a sentence with <b>give back</b> or <b>go get</b>.');
+  s=sec(b,'5 · Useful expressions');exprCards(s,[["That's exactly what I was doing.",'I did that already! (a bit defensive)',34],['Good idea.','I agree with your plan.',37],["I'm not going anywhere.",'I will stay here.',47]]);
+  useIt(s,"a reply with <b>I'm not going anywhere</b> or <b>Good idea</b>.")},
+ 3(b){let s=sec(b,'1 · Find the mistake');findMistake(s,33,"Stop! Her head's not tilted far back enough. You're blowing air into her lungs.",'lungs','stomach');findMistake(s,35,'You need to seriously think about giving that badge back.','badge','license');
+  s=sec(b,'2 · Shadowing');shadow(s,33,'One word','tilted');shadow(s,35,'A few words','giving that license back');shadow(s,33,'Sentences');
+  s=sec(b,'3 · Understand the story');mcq(s,'Why does Jack tell Boone to give his license back?',[{t:'He is being sarcastic: Boone did it wrong',ok:true},{t:'Boone lost his license'},{t:'Jack needs it'}]);mcq(s,'"One of those hole things" — what does Boone mean?',[{t:'Cutting a hole in the throat to help breathing',ok:true},{t:'A hole in the sand'},{t:'A hole in the plane'}]);
+  s=sec(b,'4 · Medical instructions');sortTwo(s,[['Tilt her head back.','a'],["You're blowing air into her stomach.",'b'],['Big deep breaths.','a'],["Her head's not tilted far back enough.",'b'],['Get her up!','a']],'instruction','observation');
+  mcq(s,'Air is going into the stomach. You say:',[{t:'Tilt her head back further.',ok:true},{t:'Big deep breaths.'},{t:'Get her up!'}]);
+  useIt(s,'Write two instructions for someone helping a person who can\'t breathe.');
+  s=sec(b,'5 · Useful expressions');exprCards(s,[['You sure?','Are you sure? (doubt)',34],['You need to seriously think about…','Polite words, sarcastic meaning.',35],['Dude','Informal: friend, man (American).',47]]);
+  useIt(s,'a sarcastic line with <b>You need to seriously think about…</b>')}}};
+function practice(b,part){PDONE=0;PNEED=0;
+ b.append(el(`<div class="card small">Level ${LEVEL} · scroll down. Do every task, then tap Next.</div>`));PR[part][LEVEL](b);b.append(el('<div class="small" style="text-align:center;margin:14px 0">End of practice ✓</div>'))}
+function levelPick(b,done){const d=el(`<div class="lvl">${[1,2,3].map(n=>`<button class="opt lv${n===LEVEL?' sel':''}" data-n="${n}">Level ${n}</button>`).join('')}</div>`);b.append(d);
+ d.onclick=e=>{const x=e.target.closest('button');if(!x)return;LEVEL=+x.dataset.n;localStorage.setItem('w1level',LEVEL);d.querySelectorAll('button').forEach(y=>y.classList.toggle('sel',y===x));document.getElementById('lvb').textContent='L'+LEVEL;done&&done()}}
+const steps=[
+{part:'Cinema · Watching 1',title:'Welcome',r(b){b.append(el(task('Choose','your level, then tap Next.')));
+ b.append(el('<div class="card"><b>Lost, Episode 1</b><br>You watch the film in short parts. After each part: a practice page.</div>'));levelPick(b,unlock)}},
+{part:'Cinema · Watching 1',title:'Guess the scene',r(b){b.append(el(task('Listen','to 10 seconds of the film. No picture! Then guess: where are these people?')));
+ const c=el('<div class="card"></div>');c.append(pbtn(A('scene_gist'),'Play'));b.append(c);
+ const q=el('<div></div>');b.append(q);choices(q,[{t:'🎉 At a party'},{t:'🚨 In an accident. People need help.',ok:true},{t:'⚽ At a football game'},{t:'🏫 In a classroom'}],unlock,'Good ear! People are screaming and asking for help.','Listen again: do you hear "Help me!"?')}},
+{part:'Cinema · Watching 1',title:'What happened?',r(b){
+ b.append(el(task('Tap','every word you can see in the picture. Then tap <b>Done</b>.')));
+ b.append(el('<img class="pic" src="crash-beach.jpg" alt="A plane crash on a beach">'));
+ const W=[['plane',1],['car'],['beach',1],['fire',1],['snow'],['smoke',1],['boat'],['sea',1],['horse'],['trees',1]];
+ const box=el('<div></div>');b.append(box);
+ W.forEach(([w,ok])=>{const c=el(`<span class="wchip">${w}</span>`);c.dataset.ok=ok?1:'';c.onclick=()=>{if(!box.dataset.d)c.classList.toggle('sel')};box.append(c)});
+ const dn=el('<button class="go">Done</button>');b.append(dn);
+ dn.onclick=()=>{if(!box.querySelector('.sel'))return;box.dataset.d=1;dn.remove();let right=0;
+  box.querySelectorAll('.wchip').forEach(c=>{const s=c.classList.contains('sel'),ok=!!c.dataset.ok;if(s&&ok){c.classList.add('ok');right++}else if(s){c.classList.add('bad')}else if(ok){c.classList.add('miss')}});
+  b.append(el(`<div class="fb good">✓ You found ${right} of 6. A plane crashed on a beach. There is fire and smoke. A man, Jack, runs to help.</div>`));unlock()}}},
+{part:'Cinema · Watching 1 · Part A',title:'Film A: Jack takes charge',cine:1,r(b){
+ b.append(el(task('Watch','the film (3 min). It stops: fill the gaps in the subtitle box.')));
+ filmPlayer(b,{seg:'s1',from:165,to:349,mode:'gap',subs:true,items:GAPS.A[LEVEL],onDone:unlock})}},
+{part:'Cinema · Watching 1 · Part A',title:'Practice A',r(b){practice(b,'A')}},
+{part:'Cinema · Watching 1 · Part B',title:'Film B: The lifeguard and the pen',cine:1,r(b){
+ b.append(el(task('Watch','what happens next (3 min). It stops: fill the gaps in the subtitle box.')));
+ filmPlayer(b,{seg:'s2',from:349,to:510,mode:'gap',subs:true,items:GAPS.B[LEVEL],onDone:unlock})}},
+{part:'Cinema · Watching 1 · Part B',title:'Practice B',r(b){practice(b,'B')}},
+{part:'Cinema · Watching 1',title:'Done',r(b){b.append(el(task('Tap','Finish to save your points.')));b.append(el('<div class="card">Next time on the island: the survivors look for the cockpit. 🙂<br><br>Greetings and other lessons are in <b>📚 Station › Lesson 1</b>.</div>'));unlock();next.textContent='Finish ✓'}}
+];
+
+let pos=0;
+function go(n){gen++;if(cur){cur.pause();cur.src=''}pos=n;const s=steps[n];app.innerHTML='';next.disabled=true;next.textContent='Next →';
+ document.getElementById('part').textContent=s.part;document.getElementById('ttl').textContent=s.title;
+ document.querySelector('#bar i').style.width=(100*n/(steps.length-1))+'%';back.style.visibility=n?'visible':'hidden';
+ document.body.classList.toggle('cine',!!s.cine);fit();const b=document.createElement('div');app.append(b);s.r(b);window.scrollTo(0,0);if(REVIEW){unlock();rvsel.value=n}}
+function fit(){app.style.height=document.body.classList.contains('cine')?(innerHeight-document.getElementById('top').offsetHeight-document.getElementById('bar').offsetHeight-document.getElementById('nav').offsetHeight)+'px':''}
+addEventListener('resize',fit);
+document.querySelectorAll('#tabs a').forEach(a=>a.href+=location.search);document.getElementById('tb').onclick=()=>back.click();document.getElementById('lvb').textContent=window.TAB==='c'?'L'+LEVEL:'';
+let rvsel=null;if(REVIEW){document.body.classList.add('review');const r=el('<div id="rvbar"><select title="Jump to step"></select><button>⏩ REVIEW skip</button></div>');document.getElementById('top').append(r);rvsel=r.querySelector('select');steps.forEach((s,i)=>{const op=document.createElement('option');op.value=i;op.textContent=(i+1)+'. '+s.title;rvsel.append(op)});rvsel.onchange=()=>go(+rvsel.value);r.querySelector('button').onclick=()=>{if(pos<steps.length-1)go(pos+1)}}
+next.onclick=()=>{if(pos<steps.length-1)go(pos+1);else{app.innerHTML='<div class="card"><h2>Saved ✓</h2>+40 points. See you next lesson!</div>';next.disabled=true}};
+back.onclick=()=>{if(pos>0)go(pos-1)};
+go(0);
+</script></body></html>
