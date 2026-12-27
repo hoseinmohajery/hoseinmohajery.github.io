@@ -68,7 +68,7 @@ function bsec(s,withQ=true){const on=st.unlocked.includes(s.id);
 $("#boardbtn").onclick=()=>{const b=$("#board");const open=b.classList.contains("hidden");
  if(open){$("#bd").innerHTML=BOARD.map(s=>bsec(s)).join("");b.classList.remove("hidden");$("#boardbtn").textContent="Close"}
  else{b.classList.add("hidden");$("#boardbtn").textContent="Board";st.newSec=null;save();vo.pause()}};
-document.addEventListener("click",e=>{const h=e.target.closest("[data-help]");if(h){const box=document.getElementById("h_"+h.dataset.help);const on=!box.classList.contains("on");box.classList.toggle("on",on);if(on)speak(BOARD.find(x=>x.id===h.dataset.help).help,box.querySelector(".spk2"));else vo.pause();return}
+document.addEventListener("click",e=>{const h=e.target.closest("[data-help]");if(h){const box=h.closest(".bsec").querySelector(".bhelp");const on=!box.classList.contains("on");box.classList.toggle("on",on);if(on)speak(BOARD.find(x=>x.id===h.dataset.help).help,box.querySelector(".spk2"));else vo.pause();return}
  const s=e.target.closest("[data-say]");if(s){speak(s.dataset.say,s,s.dataset.who||"T")}});
 function closeBoard(){$("#board").classList.add("hidden");$("#boardbtn").textContent="Board"}
 
@@ -80,7 +80,7 @@ $("#energy").onclick=()=>{const m=$("#emenu");if(!m.classList.contains("hidden")
  m.onclick=e=>{const b=e.target.closest("[data-e]");if(!b)return;st.energy=b.dataset.e;save();$("#energy").textContent={ok:"😊",tired:"😐",stop:"😴"}[st.energy];
   const msg={ok:"Great. Let's keep going.",tired:"Okay. Let's play a quick game first. After that, you only need the first 5 practices.",stop:"No problem. Everything is saved. Come back later and you'll start right here."}[st.energy];
   $("#emsg").innerHTML=`<div class="say">${msg}</div>`;
-  if(st.energy==="tired")setTimeout(gameNow,1400);else setTimeout(()=>m.classList.add("hidden"),st.energy==="stop"?2600:1800)}};
+  if(st.energy==="tired")setTimeout(gameNow,4000);else setTimeout(()=>m.classList.add("hidden"),st.energy==="stop"?5000:4000)}};
 
 // ---------- screens ----------
 const SCR=[];function S(stop,id,o){SCR.push(Object.assign({stop,id},o))}
@@ -320,7 +320,7 @@ S("after","hw",{r(){const s=ss("hw");
   sc.innerHTML=`<div class="card"><div class="who">🎙 Your podcast</div><div class="say">What is your show about?</div></div><div class="topics">${PODCAST_TOPICS.map(t=>`<button class="chip" data-t="${t}">${t}</button>`).join("")}</div>`;
   sc.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{st.topic=b.dataset.t;st.episode=(st.episode||2)+1;save();sfx.ok();SCR[st.idx].r()});next(false);return}
  task("Your work for after class. <b>Do</b> one a day. The podcast is the big one!");
- const H=[["🎙",`Podcast · ${st.topic} show · Episode ${st.episode}`,`Record 90 seconds (audio or video). Title: “Too much or too many?” Talk about ${st.topic.toLowerCase()} using at least 5 lines from today's board. Your AI teacher sends feedback and makes the cover for this episode.`],
+ const H=[["🎙",`Podcast · ${st.topic} show · Episode ${st.episode}`,(st.topic==="My English journey"?`Record 90 seconds (audio or video). Title: “Too much or too many?” Talk about your English journey this week: how much time you studied, how many new words you learned, how much help you needed, and a piece of advice for other learners. Use at least 5 lines from today's board. Your AI teacher sends feedback and makes the cover for this episode.`:`Record 90 seconds (audio or video). Title: “Too much or too many?” Talk about ${st.topic.toLowerCase()} using at least 5 lines from today's board. Your AI teacher sends feedback and makes the cover for this episode.`)],
   ["🕵️","Mission: the missing water",`Sawyer says he didn't steal the water. You're the detective. Write his police report: who had how many bottles, how much water was left, and a piece of advice for the camp. 6 sentences.`],
   ["📸","Real-life hunt",`Take 5 photos at home or in a shop: things you count and things you don't. Add a caption to each: “a few ${/s$/.test(w1)?w1:plural(base(w1))}…”, “a little …”, “a bag of …”.`],
   weak.length||st.mist.length?["🎮","Your mistake game",`A mini-game made from your own mistakes today${weak.length?" ("+weak.join(", ")+")":""}. Beat it twice to unlock the next lesson's bonus.`]:["🎧","Song hunt","Find a song with much or many in it. Send the line and a link. Sing the line once (yes, really!)."]];
