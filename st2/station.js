@@ -23,9 +23,10 @@ function parseList(t){return [...new Set(t.split(/[,\n;]+|\band\b/).map(x=>x.toL
  .replace(/^(a|an|some|my|the|one|two|three|four|five|six|seven|eight|nine|ten|a few|a lot of|lots of|[0-9]+)\s+/,"").trim()).filter(x=>x&&x.length<28))]}
 
 // ---------- sound effects (WebAudio, no files) ----------
-let AC=null;function ac(){if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();return AC}
-function tone(f,d,type="sine",g=.12,when=0){const c=ac(),o=c.createOscillator(),v=c.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,c.currentTime+when);v.gain.exponentialRampToValueAtTime(.0001,c.currentTime+when+d);o.connect(v);v.connect(c.destination);o.start(c.currentTime+when);o.stop(c.currentTime+when+d)}
-const sfx={ok(){tone(660,.12);tone(990,.18,"sine",.12,.1)},bad(){tone(180,.25,"square",.06)},tap(){tone(520,.05,"triangle",.06)},win(){[523,659,784,1047].forEach((f,i)=>tone(f,.2,"sine",.12,i*.1))},flip(){tone(400,.06,"triangle",.05)}};
+let AC=null;function ac(){if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=="running")AC.resume().catch(()=>{});return AC}
+['touchstart','click'].forEach(ev=>document.addEventListener(ev,()=>{if(AC&&AC.state!=="running")AC.resume().catch(()=>{})},true));
+function tone(f,d,type="sine",g=.12,when=0,att=0){const c=ac(),o=c.createOscillator(),v=c.createGain();o.type=type;o.frequency.value=f;if(att){v.gain.setValueAtTime(.0001,c.currentTime+when);v.gain.exponentialRampToValueAtTime(g,c.currentTime+when+att)}else v.gain.setValueAtTime(g,c.currentTime+when);v.gain.exponentialRampToValueAtTime(.0001,c.currentTime+when+d);o.connect(v);v.connect(c.destination);o.start(c.currentTime+when);o.stop(c.currentTime+when+d)}
+const sfx={ok(){tone(660,.12);tone(990,.18,"sine",.12,.1)},bad(){tone(180,.25,"square",.06)},tap(){tone(1175,.16,"sine",.025,0,.012)},win(){[523,659,784,1047].forEach((f,i)=>tone(f,.2,"sine",.12,i*.1))},flip(){tone(880,.12,"sine",.025,0,.01)}};
 
 // ---------- voice (natural TTS mp3s) ----------
 const vo=$("#vo");let voBtn=null;
@@ -41,12 +42,15 @@ function fb(msg,kind){const e=$("#fbt");e.className=msg?kind:"";e.textContent=ms
 let nextFn=null;function next(on,label="Next ›",fn=null){const b=$("#next");b.disabled=!on;b.textContent=label;nextFn=fn}
 $("#next").onclick=()=>{sfx.tap();if(nextFn){const f=nextFn;f();return}go(1)};
 $("#back").onclick=()=>go(-1);
+$("#skip").onclick=()=>{if(st.idx<SCR.length-1){if(!st.words.length){st.words=["water","phone","bread","t-shirts","money","medicine","bottles of water","a book"];st.picks=st.words.slice(0,3)}go(1)}};
+// iOS keyboard: shrink the app to the visible area and hide the fixed bars while typing
+if(window.visualViewport){const vv=visualViewport;const fit=()=>{const kb=window.innerHeight-vv.height>120;document.body.classList.toggle("kb",kb);$("#app").style.height=kb?vv.height+"px":"";if(kb){window.scrollTo(0,0);const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName))setTimeout(()=>a.scrollIntoView({block:"center"}),50)}};vv.addEventListener("resize",fit);vv.addEventListener("scroll",()=>{if(document.body.classList.contains("kb"))window.scrollTo(0,0)})}
 function rail(){const cur=stopIdx(SCR[st.idx].stop);$("#segs").style.gridTemplateColumns=`repeat(${STOPS.length},1fr)`;
  $("#segs").innerHTML=STOPS.map((s,i)=>`<i class="${i<cur?"done":i===cur?"cur":""}"></i>`).join("");
  $("#raillbl").innerHTML=`Stop ${cur+1} of ${STOPS.length} · <b>${STOPS[cur][1]}</b>`}
 // film clips
 const au=$("#au");let playingBtn=null;
-function clipCard(id){const c=CLIPS[id];return `<div class="clip"><button class="pl" data-clip="${id}">▶</button><div><div class="ep">${c.ep}</div><div class="ln">${hl(c.t)}</div></div></div>`}
+function clipCard(id,hide){const c=CLIPS[id];return `<div class="clip"><button class="pl" data-clip="${id}">▶</button><div><div class="ep">${c.ep}</div><div class="ln">${hide?"🎧 Listen, then answer.":hl(c.t)}</div></div></div>`}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-clip]");if(!b)return;vo.pause();
  if(playingBtn===b&&!au.paused){au.pause();return}
  if(playingBtn){playingBtn.classList.remove("playing");playingBtn.textContent="▶"}
@@ -74,10 +78,9 @@ $("#energy").onclick=()=>{const m=$("#emenu");if(!m.classList.contains("hidden")
  <div class="opts3"><button class="opt" data-e="ok">😊 I'm fine. Keep going.</button><button class="opt" data-e="tired">😐 A bit tired.</button><button class="opt" data-e="stop">😴 Very tired.</button></div><div id="emsg" class="card" style="margin-top:12px;min-height:72px"></div>`;
  m.classList.remove("hidden");
  m.onclick=e=>{const b=e.target.closest("[data-e]");if(!b)return;st.energy=b.dataset.e;save();$("#energy").textContent={ok:"😊",tired:"😐",stop:"😴"}[st.energy];
-  const msg={ok:"Great. Let's keep going.",tired:"Okay. A game comes next, and you only need the first 5 practices.",stop:"No problem. Everything is saved. Come back later and you'll start right here."}[st.energy];
+  const msg={ok:"Great. Let's keep going.",tired:"Okay. Let's play a quick game first. After that, you only need the first 5 practices.",stop:"No problem. Everything is saved. Come back later and you'll start right here."}[st.energy];
   $("#emsg").innerHTML=`<div class="say">${msg}</div>`;
-  if(st.energy==="tired"&&!st.gameNow){st.gameNow=1;const gi=SCR.findIndex(s=>s.id==="game");if(gi>st.idx+1){const g=SCR.splice(gi,1)[0];SCR.splice(st.idx+1,0,g);st.movedGame=st.idx+1}save()}
-  setTimeout(()=>m.classList.add("hidden"),st.energy==="stop"?2600:1800)}};
+  if(st.energy==="tired")setTimeout(gameNow,1400);else setTimeout(()=>m.classList.add("hidden"),st.energy==="stop"?2600:1800)}};
 
 // ---------- screens ----------
 const SCR=[];function S(stop,id,o){SCR.push(Object.assign({stop,id},o))}
@@ -163,8 +166,8 @@ function practice(pid){return {r(){const s=ss("pc_"+pid);s.res=s.res||{};const L
   const optsHTML=(opts,cls="opts2")=>{const O=shuf(opts,seed);return {O,h:`<div class="${O.length===2?"opts2":O.length===4?"opts4":"opts3"}" style="${O.length===3?"grid-template-rows:repeat(3,48px)":""}">${O.map(o=>{let c="opt";if(r.done&&it.a.includes(o))c+=" ok";else if((r.bad||[]).includes(o))c+=" bad";else if(r.done)c+=" dim";return `<button class="${c}" data-o="${esc(o)}">${esc(o)}</button>`}).join("")}</div>`}};
   const fill=q=>{const ans=r.done?(r.pick&&it.a.includes(r.pick)?r.pick:it.a[0]):"";return hl(q).replace("___",`<span class="gap">${ans?esc(/^___/.test(q)?cap(ans):ans):"&nbsp;"}</span>`)};
   if(["choose","listen","pic","card","unit"].includes(it.type)){
-   let top="";if(it.type==="listen")top=clipCard(it.clip);if(it.type==="pic")top=it.img?`<img class="picimg" src="${it.img}">`:`<div class="pic">${emo(it.pic)}</div>`;if(it.type==="unit")top=`<img class="unitimg" src="${it.img}">`;
-   const q=it.type==="card"?`<div class="bigcard">${hl(it.s)}</div>`:`<div class="pq">${fill(it.q)}</div>`;
+   let top="";if(it.type==="listen")top=clipCard(it.clip,true);if(it.type==="pic")top=it.img?`<img class="picimg" src="${it.img}">`:`<div class="pic">${emo(it.pic)}</div>`;if(it.type==="unit")top=`<img class="unitimg" src="${it.img}">`;
+   const q=it.type==="card"?`<div class="bigcard"><div>${hl(it.s)}</div></div>`:`<div class="pq">${fill(it.q)}</div>`;
    const {h}=optsHTML(it.opts);body=top+q+h;
   }else if(it.type==="odd"){const C=shuf(it.cards.map((c,k)=>[...c,k]),seed);
    body=`<div class="pq">${esc(it.q)}</div><div class="oddg">${C.map(c=>`<button class="oddc ${r.done&&c[2]===it.a?"ok":""} ${(r.bad||[]).includes(c[2])?"bad":""}" data-k="${c[2]}"><span>${c[0]}</span>${esc(c[1])}</button>`).join("")}</div>`;
@@ -215,17 +218,24 @@ S("p5","match",{r(){const s=ss("match");
 S("p5","pc_p5",practice("p5"));
 S("p6","pr_p6",pres("p6"));S("p6","pc_p6",practice("p6"));
 // GAME BREAK
-S("break","game",{r(){const s=ss("game");
- task(s.done?"<b>Well done!</b> Press Next when you're ready.":"Game! For each word, <b>tap</b> “we count it” or “we don't count it”. 40 seconds. Go fast!");
- const pool=shuf(["bottle","advice","suitcase","luggage","news","pill","furniture","survivor","equipment","fish","homework","boar","money","tent","information","coin","traffic","knife","research","shell","bread","loaf","weather","wave","evidence","plane","rice","bag","fuel","child"],st.seed+3);
+function runGame(box,s,onEnd){
+ const pool=shuf(["bottle","advice","suitcase","luggage","news","pill","furniture","survivor","equipment","fish","homework","boar","money","tent","information","coin","traffic","knife","research","shell","bread","loaf","weather","wave","evidence","plane","rice","bag","fuel","child"],st.seed+3+(s.round||0));
  const EMO={bottle:"🍾",advice:"💬",suitcase:"🧳",luggage:"🧳🧳",news:"📰",pill:"💊",furniture:"🛋",survivor:"🧍",equipment:"🔧",fish:"🐟",homework:"📚",boar:"🐗",money:"💰",tent:"⛺",information:"ℹ️",coin:"🪙",traffic:"🚗🚗",knife:"🔪",research:"🔬",shell:"🐚",bread:"🍞",loaf:"🍞",weather:"⛅",wave:"🌊",evidence:"🔎",plane:"✈️",rice:"🍚",bag:"👜",fuel:"⛽",child:"🧒"};
  const draw=(w,t,sc_)=>`<div class="game"><div class="gtop"><span>Score ${sc_}</span><span>${t} s</span></div><div class="gword" style="flex-direction:column"><div style="font-size:44px">${emo(EMO[w]||"")}</div>${w}</div><div class="opts2"><button class="opt" data-a="c">we count it</button><button class="opt" data-a="u">we don't count it</button></div></div>`;
+ let t=40,score=0,k=0;const tick=()=>{box.innerHTML=draw(pool[k%pool.length],t,score);
+  box.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const w=pool[k%pool.length];const ok=tagOf(w)===b.dataset.a||(w==="fish"&&b.dataset.a==="c");score+=ok?1:0;ok?sfx.ok():sfx.bad();fb(ok?"✓ "+w:`✗ ${w}: ${tagOf(w)==="c"?"we count it":"we don't count it"}`,ok?"ok":"bad");k++;tick()})};
+ tick();const iv=setInterval(()=>{t--;if(t<=5&&t>0)tone(880,.05,"triangle",.05);const e=box.querySelector(".gtop span:last-child");if(e)e.textContent=t+" s";if(t<=0){clearInterval(iv);s.round=(s.round||0)+1;sfx.win();fb(`Time! ${score} points.`,"ok");onEnd(score)}},1000)}
+S("break","game",{r(){const s=ss("game");
+ task(s.done?"<b>Well done!</b> Press Next when you're ready.":"Game! For each word, <b>tap</b> “we count it” or “we don't count it”. 40 seconds. Go fast!");
  if(s.done){sc.innerHTML=`<div class="game"><div class="gtop"><span>Score ${s.score}</span><span>0 s</span></div><div class="gword">🏆 ${s.score} points</div><div class="opts2"><button class="opt" id="again">Play again</button><button class="opt" style="visibility:hidden">.</button></div></div>`;$("#again").onclick=()=>{s.done=0;save();SCR[st.idx].r()};next(true);return}
  sc.innerHTML=`<div class="game"><div class="gtop"><span>Score 0</span><span>40 s</span></div><div class="gword">Ready?</div><div class="opts2"><button class="opt" id="gs">Start</button><button class="opt" id="gk">Skip game</button></div></div>`;
  next(false);$("#gk").onclick=()=>{s.done=1;s.score=0;save();go(1)};
- $("#gs").onclick=()=>{let t=40,score=0,k=0;const tick=()=>{sc.innerHTML=draw(pool[k%pool.length],t,score);
-   sc.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const w=pool[k%pool.length];const ok=tagOf(w)===b.dataset.a||(w==="fish"&&b.dataset.a==="c");score+=ok?1:0;ok?sfx.ok():sfx.bad();fb(ok?"✓ "+w:`✗ ${w}: ${tagOf(w)==="c"?"we count it":"we don't count it"}`,ok?"ok":"bad");k++;tick()})};
-  tick();const iv=setInterval(()=>{t--;if(t<=5&&t>0)tone(880,.05,"triangle",.05);const e=sc.querySelector(".gtop span:last-child");if(e)e.textContent=t+" s";if(t<=0){clearInterval(iv);s.done=1;s.score=score;save();sfx.win();fb(`Time! ${score} points.`,"ok");SCR[st.idx].r()}},1000)}}});
+ $("#gs").onclick=()=>runGame(sc,s,score=>{s.done=1;s.score=score;save();SCR[st.idx].r()})}});
+// tired: the game opens right now, over the lesson; then back to the same place
+function gameNow(){const m=$("#emenu");const s=ss("game");m.classList.remove("hidden");task("Time for a break! For each word, <b>tap</b> “we count it” or “we don't count it”. 40 seconds.");
+ m.innerHTML=`<div class="game"><div class="gtop"><span>Break</span><span>40 s</span></div><div class="gword">🎮 Game break</div><div class="opts2"><button class="opt" id="gs2">Start</button><button class="opt" id="gx2">Not now</button></div></div>`;
+ const back=()=>{m.classList.add("hidden");fb("");SCR[st.idx].r()};
+ $("#gx2").onclick=back;$("#gs2").onclick=()=>runGame(m,s,score=>{m.innerHTML=`<div class="game"><div class="gtop"><span>Score ${score}</span><span>0 s</span></div><div class="gword">🏆 ${score} points</div><div class="opts2"><button class="opt" id="gb2">Back to the lesson</button><button class="opt" id="ga2">Play again</button></div></div>`;$("#gb2").onclick=back;$("#ga2").onclick=gameNow})}
 S("p7","pr_p7",pres("p7"));S("p7","pc_p7",practice("p7"));
 
 // FREER: more than one answer is fine, but it must fit the picture and the pattern
@@ -281,11 +291,14 @@ S("project","pj",{r(){const s=ss("pj");
   ["🎨","Survival poster","Ask an AI image app for a poster: “Island survival kit”. Then write the poster text: 5 lines with how much, how many, a few, a little.","Your poster + the 5 lines."],
   ["👨‍🍳","AI chef","Tell an AI chat what's in your kitchen. Ask for one recipe. Then rewrite the ingredients with units (a cup of …, two slices of …).","The recipe ingredients in your words."]];
  sc.innerHTML=P.map((p,i)=>`<div class="pc proj ${s.pick===i?"new":""}" data-p="${i}" style="${s.pick===i?"box-shadow:0 0 0 2px var(--acc)":""}"><div class="pq">${p[0]} ${p[1]}</div><div class="say">${esc(p[2])}</div><div class="meta" style="margin-top:6px">You send: ${esc(p[3])}</div></div>`).join("")+
-  `<div class="card"><div class="who">Send to your AI teacher</div><textarea id="pt" style="height:96px" placeholder="Paste or write your work here">${esc(s.t||"")}</textarea><input type="file" id="pf" accept="image/*" style="margin-top:8px;font-size:13px"><div id="pimg"></div></div>`;
+  `<div class="card"><div class="who">Send to your AI teacher</div><textarea id="pt" style="height:96px" placeholder="Paste or write your work here">${esc(s.t||"")}</textarea><input type="file" id="pf" accept="image/*,audio/*,video/*,.txt,.pdf,.doc,.docx,.rtf,.pages" style="margin-top:8px;font-size:13px"><div id="pimg"></div></div>`;
  sc.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{s.pick=+b.dataset.p;save();sfx.tap();SCR[st.idx].r()});
- $("#pt").oninput=e=>{s.t=e.target.value;save()};
- $("#pf").onchange=e=>{const f=e.target.files[0];if(f){$("#pimg").innerHTML=`<img src="${URL.createObjectURL(f)}" style="width:100%;border-radius:10px;margin-top:8px">`}};
- next(s.pick!==undefined,"Next ›")}});
+ const ready=()=>next(s.pick!==undefined||!!(s.t&&s.t.trim())||!!s.file);
+ $("#pt").oninput=e=>{s.t=e.target.value;save();ready()};
+ $("#pf").onchange=e=>{const f=e.target.files[0];if(!f)return;s.file=f.name;save();const u=URL.createObjectURL(f);
+  $("#pimg").innerHTML=/^image/.test(f.type)?`<img src="${u}" style="width:100%;border-radius:10px;margin-top:8px">`:/^audio/.test(f.type)?`<audio controls src="${u}" style="width:100%;margin-top:8px"></audio>`:/^video/.test(f.type)?`<video controls playsinline src="${u}" style="width:100%;border-radius:10px;margin-top:8px"></video>`:`<div class="meta" style="margin-top:8px">📄 ${esc(f.name)} is attached.</div>`;
+  fb("Sent to your AI teacher. Press Next.","ok");sfx.ok();ready()};
+ ready()}});
 
 // CHECK
 S("check","q",{r(){const s=ss("q");if(!s.res){s.res=[];s.k=0}
@@ -322,7 +335,6 @@ function render(){const s=SCR[st.idx];fb("");next(false);sc.scrollTop=0;sc.inner
 if(Q.has("review")){const d=document.createElement("div");d.className="rv";d.textContent="REVIEW · tap the stop name to jump";document.body.appendChild(d);
  $("#raillbl").onclick=()=>{const m=$("#emenu");m.innerHTML=`<div class="opts3" style="grid-template-rows:none">${SCR.map((s,i)=>`<button class="opt" data-i="${i}" style="margin-bottom:8px">${i+1}. ${STOPS[stopIdx(s.stop)][1]} · ${s.id}</button>`).join("")}</div>`;m.classList.remove("hidden");
   m.onclick=e=>{const b=e.target.closest("[data-i]");if(!b)return;m.classList.add("hidden");if(!st.words.length){st.words=["water","phone","bread","t-shirts","money","medicine","bottles of water","a book"];st.picks=st.words.slice(0,3)}st.idx=+b.dataset.i;save();render()}}}
-if(st.gameNow&&st.movedGame!=null){const gi=SCR.findIndex(s=>s.id==="game");if(gi!==st.movedGame){const g=SCR.splice(gi,1)[0];SCR.splice(st.movedGame,0,g)}}
 if(st.idx>=SCR.length)st.idx=0;
 $("#energy").textContent={ok:"😊",tired:"😐",stop:"😴"}[st.energy]||"😊";
 render();

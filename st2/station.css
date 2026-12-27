@@ -198,3 +198,6 @@ textarea:focus,input:focus{outline:none;border-color:var(--blk)}
 .topics{display:flex;flex-wrap:wrap;gap:8px}
 .pc .opt,.pc .oddc{background:#fff}.pc .opt.ok{background:var(--okbg)}.pc .opt.bad{background:var(--badbg)}.pc .chip{background:#fff}
 .ei{height:1em;width:auto;vertical-align:-.15em;border-radius:4px}
+body.kb #rail,body.kb #task,body.kb #fb,body.kb #ft{display:none}
+body.kb #app{grid-template-rows:var(--hd) 1fr}
+#skip{font-size:16px;opacity:.6}
