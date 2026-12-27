@@ -1,0 +1,328 @@
+// Station v2 engine. Fixed zones; English only; every point = presentation (voice) -> practice (varied, Why? on demand).
+const $=s=>document.querySelector(s);
+const Q=new URLSearchParams(location.search);
+if(Q.has("reset"))localStorage.removeItem("stB2");
+const STOPS=[["warmup","Warm-up"],["p1","Count it or not?"],["p2","much · many"],["p3","few or a few?"],["p4","Trap words"],["p5","Units"],["p6","Both kinds"],["break","Game break"],["p7","fewer or less?"],["freer","Camp inventory"],["meeting","Camp meeting"],["yourturn","Your turn"],["project","Mini project"],["check","Check"],["after","After class"]];
+const stopIdx=id=>STOPS.findIndex(s=>s[0]===id);
+let st=JSON.parse(localStorage.getItem("stB2")||"null")||{idx:0,seed:Math.floor(Math.random()*1e6),words:[],picks:[],sorted:{},unlocked:[],ss:{},energy:"ok",errs:{},mist:[]};
+const save=()=>localStorage.setItem("stB2",JSON.stringify(st));
+const esc=x=>String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const hl=t=>esc(t).replace(/\[([^\]]+)\]/g,'<span class="o">$1</span>');
+const emo=s=>esc(s).replace(/🍾/g,'<img class="ei" src="img/u_bottle.jpg" alt="bottle">');
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+function shuf(a,seed){const r=rng(seed);a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const hash=t=>{let h=5381;for(const c of t)h=((h*33)^c.codePointAt(0))>>>0;return h.toString(16)};
+function tagOf(w){w=w.toLowerCase().trim();if(TAG[w])return TAG[w];
+ if(/ of /.test(w))return tagOf(w.split(" of ")[0]);
+ for(const x of [w.replace(/ies$/,"y"),w.replace(/es$/,""),w.replace(/s$/,"")])if(TAG[x])return TAG[x];
+ const last=w.split(/[\s-]+/).pop();if(last!==w)return tagOf(last);return "?"}
+function base(w){w=w.toLowerCase().trim();if(TAG[w])return w;for(const x of [w.replace(/ies$/,"y"),w.replace(/es$/,""),w.replace(/s$/,"")])if(TAG[x])return x;return w}
+function plural(w){if(/(s|x|ch|sh)$/.test(w))return w+"es";if(/[^aeiou]y$/.test(w))return w.slice(0,-1)+"ies";return w+"s"}
+function parseList(t){return [...new Set(t.split(/[,\n;]+|\band\b/).map(x=>x.toLowerCase().replace(/[.!?]/g,"").trim()
+ .replace(/^(a|an|some|my|the|one|two|three|four|five|six|seven|eight|nine|ten|a few|a lot of|lots of|[0-9]+)\s+/,"").trim()).filter(x=>x&&x.length<28))]}
+
+// ---------- sound effects (WebAudio, no files) ----------
+let AC=null;function ac(){if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();return AC}
+function tone(f,d,type="sine",g=.12,when=0){const c=ac(),o=c.createOscillator(),v=c.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,c.currentTime+when);v.gain.exponentialRampToValueAtTime(.0001,c.currentTime+when+d);o.connect(v);v.connect(c.destination);o.start(c.currentTime+when);o.stop(c.currentTime+when+d)}
+const sfx={ok(){tone(660,.12);tone(990,.18,"sine",.12,.1)},bad(){tone(180,.25,"square",.06)},tap(){tone(520,.05,"triangle",.06)},win(){[523,659,784,1047].forEach((f,i)=>tone(f,.2,"sine",.12,i*.1))},flip(){tone(400,.06,"triangle",.05)}};
+
+// ---------- voice (natural TTS mp3s) ----------
+const vo=$("#vo");let voBtn=null;
+function speak(text,btn,who="T"){const key=(who==="J"?"J:":"")+text;vo.pause();if(voBtn)voBtn.closest(".slide,.pc,.bsec,.card")?.classList.remove("speaking");
+ vo.src="voice/"+hash(key)+".mp3";vo.currentTime=0;vo.play().catch(()=>{});voBtn=btn||null;if(btn)btn.closest(".slide,.pc,.bsec,.card")?.classList.add("speaking")}
+vo.onended=vo.onpause=()=>{if(voBtn)voBtn.closest(".slide,.pc,.bsec,.card")?.classList.remove("speaking")};
+document.addEventListener("touchstart",function un(){vo.play().then(()=>vo.pause()).catch(()=>{});ac();document.removeEventListener("touchstart",un)},{once:true});
+
+// ---------- fixed-zone helpers ----------
+const sc=$("#sc");
+function task(h){const t=$("#ttext");t.innerHTML=h;t.style.fontSize="16px";let f=16;while(t.scrollHeight>t.clientHeight&&f>13){f--;t.style.fontSize=f+"px"}}
+function fb(msg,kind){const e=$("#fbt");e.className=msg?kind:"";e.textContent=msg||""}
+let nextFn=null;function next(on,label="Next ›",fn=null){const b=$("#next");b.disabled=!on;b.textContent=label;nextFn=fn}
+$("#next").onclick=()=>{sfx.tap();if(nextFn){const f=nextFn;f();return}go(1)};
+$("#back").onclick=()=>go(-1);
+function rail(){const cur=stopIdx(SCR[st.idx].stop);$("#segs").style.gridTemplateColumns=`repeat(${STOPS.length},1fr)`;
+ $("#segs").innerHTML=STOPS.map((s,i)=>`<i class="${i<cur?"done":i===cur?"cur":""}"></i>`).join("");
+ $("#raillbl").innerHTML=`Stop ${cur+1} of ${STOPS.length} · <b>${STOPS[cur][1]}</b>`}
+// film clips
+const au=$("#au");let playingBtn=null;
+function clipCard(id){const c=CLIPS[id];return `<div class="clip"><button class="pl" data-clip="${id}">▶</button><div><div class="ep">${c.ep}</div><div class="ln">${hl(c.t)}</div></div></div>`}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-clip]");if(!b)return;vo.pause();
+ if(playingBtn===b&&!au.paused){au.pause();return}
+ if(playingBtn){playingBtn.classList.remove("playing");playingBtn.textContent="▶"}
+ au.src="clips/"+b.dataset.clip+".mp3";au.currentTime=0;au.play();playingBtn=b;b.classList.add("playing");b.textContent="❚❚"});
+au.onended=au.onpause=()=>{if(playingBtn){playingBtn.classList.remove("playing");playingBtn.textContent="▶"}};
+// blur inputs on Enter (iOS keyboard closes, page settles)
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT")e.target.blur()});
+
+// ---------- Board ----------
+function unlock(id){if(!st.unlocked.includes(id)){st.unlocked.push(id);st.newSec=id;save()}}
+function bsec(s,withQ=true){const on=st.unlocked.includes(s.id);
+ if(!on)return `<div class="bsec locked"><h3>${s.h}</h3><div class="bhint">Later in this lesson.</div></div>`;
+ return `<div class="bsec ${st.newSec===s.id?"new":""}" data-b="${s.id}"><h3>${s.h}</h3>${withQ?`<button class="qbtn" data-help="${s.id}">?</button>`:""}<div class="brule">${esc(s.rule)}</div><div class="bex">${esc(s.ex)}</div>
+ <div class="bhelp" id="h_${s.id}"><div>${esc(s.help)}</div><button class="spk2" data-say="${esc(s.help)}">🔊</button></div></div>`}
+$("#boardbtn").onclick=()=>{const b=$("#board");const open=b.classList.contains("hidden");
+ if(open){$("#bd").innerHTML=BOARD.map(s=>bsec(s)).join("");b.classList.remove("hidden");$("#boardbtn").textContent="Close"}
+ else{b.classList.add("hidden");$("#boardbtn").textContent="Board";st.newSec=null;save();vo.pause()}};
+document.addEventListener("click",e=>{const h=e.target.closest("[data-help]");if(h){const box=document.getElementById("h_"+h.dataset.help);const on=!box.classList.contains("on");box.classList.toggle("on",on);if(on)speak(BOARD.find(x=>x.id===h.dataset.help).help,box.querySelector(".spk2"));else vo.pause();return}
+ const s=e.target.closest("[data-say]");if(s){speak(s.dataset.say,s,s.dataset.who||"T")}});
+function closeBoard(){$("#board").classList.add("hidden");$("#boardbtn").textContent="Board"}
+
+// ---------- Energy ----------
+$("#energy").onclick=()=>{const m=$("#emenu");if(!m.classList.contains("hidden")){m.classList.add("hidden");return}
+ m.innerHTML=`<div class="card"><div class="who">Check-in</div><div class="say">How do you feel right now?</div></div>
+ <div class="opts3"><button class="opt" data-e="ok">😊 I'm fine. Keep going.</button><button class="opt" data-e="tired">😐 A bit tired.</button><button class="opt" data-e="stop">😴 Very tired.</button></div><div id="emsg" class="card" style="margin-top:12px;min-height:72px"></div>`;
+ m.classList.remove("hidden");
+ m.onclick=e=>{const b=e.target.closest("[data-e]");if(!b)return;st.energy=b.dataset.e;save();$("#energy").textContent={ok:"😊",tired:"😐",stop:"😴"}[st.energy];
+  const msg={ok:"Great. Let's keep going.",tired:"Okay. A game comes next, and you only need the first 5 practices.",stop:"No problem. Everything is saved. Come back later and you'll start right here."}[st.energy];
+  $("#emsg").innerHTML=`<div class="say">${msg}</div>`;
+  if(st.energy==="tired"&&!st.gameNow){st.gameNow=1;const gi=SCR.findIndex(s=>s.id==="game");if(gi>st.idx+1){const g=SCR.splice(gi,1)[0];SCR.splice(st.idx+1,0,g);st.movedGame=st.idx+1}save()}
+  setTimeout(()=>m.classList.add("hidden"),st.energy==="stop"?2600:1800)}};
+
+// ---------- screens ----------
+const SCR=[];function S(stop,id,o){SCR.push(Object.assign({stop,id},o))}
+function ss(id){return st.ss[id]||(st.ss[id]={})}
+
+// WARM-UP (elicit)
+S("warmup","w1",{r(){const s=ss("w1");
+ task("<b>Write</b> at least 6 things you'll take with you. Put a comma between them.");
+ sc.innerHTML=`<div class="card"><div class="who">Your teacher</div><div class="say">Imagine this: tomorrow you leave home for three days. You'll be far from any shops, and you can carry only one bag. What goes in the bag?</div></div>
+ <textarea id="ta" placeholder="e.g. my phone, ...">${esc(s.t||"")}</textarea><div class="meta" id="cnt" style="height:20px;margin-top:6px"></div>`;
+ const ta=$("#ta"),upd=()=>{s.t=ta.value;const L=parseList(ta.value);$("#cnt").textContent=`${L.length} thing${L.length===1?"":"s"}`;next(L.length>=6);if(L.length>=6){st.words=L;save()}};ta.oninput=upd;upd()}});
+S("warmup","w2",{r(){const s=ss("w2");s.p=s.p||[];
+ task("<b>Tap</b> the 3 things you need most.");
+ sc.innerHTML=`<div class="card"><div class="who">Your teacher</div><div class="say">The bag is heavy. Only three things can stay. Which ones?</div></div><div class="chips">${st.words.map(w=>`<button class="chip ${s.p.includes(w)?"sel":""}" data-w="${esc(w)}">${esc(w)}</button>`).join("")}</div>`;
+ sc.querySelector(".chips").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;sfx.tap();const w=b.dataset.w;
+  if(s.p.includes(w))s.p=s.p.filter(x=>x!==w);else if(s.p.length<3)s.p.push(w);
+  sc.querySelectorAll(".chip").forEach(c=>c.classList.toggle("sel",s.p.includes(c.dataset.w)));st.picks=s.p;save();next(s.p.length===3)};next(s.p.length===3)}});
+function askFor(w){const t=tagOf(w);
+ if(/ of /.test(w)){const [u,n]=w.split(" of ");const uu=/s$/.test(u)?u:plural(u);return `How many ${uu} of ${n} are you taking? Is that enough for three days?`}
+ if(t==="c"){const b=base(w);return `How many ${plural(b)} are you taking? Is that enough for three days?`}
+ if(t==="u"||t==="b")return `How much ${base(w)} are you taking? Is that enough for three days?`;  // recast: "waters" -> "water"
+ return `Tell me more about the ${w}. Why do you need it?`}
+S("warmup","w3",{r(){const s=ss("w3");s.a=s.a||[];
+ task("<b>Answer</b> each question. Write one or two sentences. Any answer is fine.");
+ const draw=()=>{let h=`<div class="chat">`;st.picks.forEach((w,i)=>{if(i<=s.a.length)h+=`<div class="bub ai">${esc(askFor(w))}</div>`;if(s.a[i])h+=`<div class="bub me">${esc(s.a[i])}</div>`});
+  if(s.a.length>=st.picks.length)h+=`<div class="bub ai">Thanks! That's a smart bag. Now let's visit some people who lost almost everything.</div>`;
+  h+=`</div>`;if(s.a.length<st.picks.length)h+=`<div class="row"><input type="text" id="in" placeholder="Your answer" enterkeyhint="send"><button class="fbtn pri" id="send">Send</button></div>`;
+  sc.innerHTML=h;const i=$("#in");if(i){$("#send").onclick=()=>{if(i.value.trim().split(/\s+/).length<2){fb("Write a little more, please.","info");return}fb("");i.blur();s.a.push(i.value.trim());save();draw()};i.onkeydown=e=>{if(e.key==="Enter")$("#send").click()}}
+  sc.scrollTop=sc.scrollHeight;next(s.a.length>=st.picks.length)};draw()}});
+S("warmup","w4",{r(){const s=ss("w4");
+ task("<b>Play</b> both lines. Then <b>write</b> one sentence: what should the survivors do now?");
+ sc.innerHTML=`<div class="slide"><div class="vis"><img src="img/p1_camp.jpg" alt=""></div></div>${clipCard("e5_201")}${clipCard("e5_107")}<textarea id="ta" style="height:96px" placeholder="I think they should ...">${esc(s.t||"")}</textarea>`;
+ const ta=$("#ta"),u=()=>{s.t=ta.value;save();next(ta.value.trim().split(/\s+/).length>=3)};ta.oninput=u;u()}});
+
+// personal sort (the learner's words shape board line 1)
+S("p1","p1sort",{r(){const s=ss("p1sort");
+ const mine=st.words.slice(0,8);const pool=[...mine];for(const w of ISLAND_WORDS){if(pool.length>=10)break;if(!pool.includes(w))pool.push(w)}
+ s.pool=s.pool||pool;s.sel=null;
+ task("<b>Sort</b> the words. Tap a word, then tap a box. <b>Orange</b> words are your own.");
+ const draw=()=>{
+  sc.innerHTML=`<div class="chips">${s.pool.map(w=>`<button class="chip ${st.sorted[w]?"done":""} ${s.sel===w?"sel":""}" data-w="${esc(w)}" style="${mine.includes(w)?"color:#b04a0c":""}">${esc(w)}</button>`).join("")}</div>
+  <div class="crates"><div class="crate" data-b="c"><h4>we count it</h4>${s.pool.filter(w=>st.sorted[w]==="c").map(w=>`<span class="chip" style="display:inline-flex;align-items:center;margin:2px;height:30px;font-size:13px">${esc(w)}</span>`).join("")}</div>
+  <div class="crate" data-b="u"><h4>we don't count it</h4>${s.pool.filter(w=>st.sorted[w]==="u").map(w=>`<span class="chip" style="display:inline-flex;align-items:center;margin:2px;height:30px;font-size:13px">${esc(w)}</span>`).join("")}</div></div>`;
+  sc.querySelector(".chips").onclick=e=>{const b=e.target.closest(".chip");if(!b||st.sorted[b.dataset.w])return;sfx.tap();s.sel=b.dataset.w;draw()};
+  sc.querySelectorAll(".crate").forEach(bn=>bn.onclick=()=>{if(!s.sel)return;const w=s.sel,t=tagOf(w),b=bn.dataset.b;
+   if(t==="?"||t==="b"){st.sorted[w]=b;sfx.ok();fb(t==="b"?`Good. "${w}" can be both!`:"Okay.","ok")}
+   else if(t===b){st.sorted[w]=b;sfx.ok();fb("Correct.","ok")}
+   else{sfx.bad();fb(`Not quite. Can you say "two ${base(w)}s"?`,"bad");s.sel=null;draw();return}
+   s.sel=null;save();draw()});
+  next(s.pool.every(w=>st.sorted[w]))};draw()}});
+
+// presentation player
+function pres(pid){return {r(){const s=ss("pr_"+pid);s.k=s.k||0;s.max=s.max||0;const P=PRES[pid];
+ const draw=(auto)=>{const sl=P[s.k];let vis="";
+  if(sl.img)vis=`<div class="vis"><img src="${sl.img}" alt="">${sl.credit?`<span class="credit">${sl.credit}</span>`:""}</div>`;
+  else if(sl.emoji)vis=`<div class="vis"><div class="emo">${emo(sl.emoji)}</div></div>`;
+  else if(sl.clip)vis=`<div class="vis clips">${sl.clip.map(clipCard).join("")}</div>`;
+  else if(sl.board){unlock(sl.board);vis=`<div class="vis boardv">${bsec(BOARD.find(b=>b.id===sl.board),false)}</div>`}
+  sc.innerHTML=`<div class="slide"><div>${vis}</div><div class="cap">${esc(sl.t)}</div>
+  <div class="sctl"><button id="sp" ${s.k?"":"style=visibility:hidden"}>‹</button><div></div><button class="spk" id="say">🔊</button><div class="dots">${P.map((_,i)=>`<i class="${i===s.k?"on":""}"></i>`).join("")}</div><button id="sn" ${s.k<P.length-1?"":"style=visibility:hidden"}>›</button></div></div>
+  ${sl.board?`<div class="card"><div class="say">This line is now on your board. Tap <b>Board</b> any time, and tap <b>?</b> for help.</div></div>`:""}`;
+  $("#say").onclick=()=>speak(sl.v,$("#say"));
+  $("#sp").onclick=()=>{s.k--;save();draw(true)};$("#sn").onclick=()=>{s.k++;s.max=Math.max(s.max,s.k);save();draw(true)};
+  if(auto)speak(sl.v,$("#say"));next(s.max>=P.length-1)};
+ task("<b>Listen</b> to your teacher. Tap <b>›</b> for the next picture. Tap 🔊 to hear it again.");
+ draw(true)}}}
+
+// practice set: first 5, then "More"
+function practice(pid){return {r(){const s=ss("pc_"+pid);s.res=s.res||{};const L=PRAC[pid];
+ task(`<b>Do</b> the first 5 practices. Tap <b>Why?</b> after an answer to see the reason. Want more? Tap <b>More</b>.`);
+ const drawAll=()=>{const n=s.more?L.length:Math.min(5,L.length);let h="";for(let i=0;i<n;i++)h+=`<div class="pc" id="pc${i}"></div>`;
+  if(!s.more&&L.length>5)h+=`<button class="more" id="more">More (${L.length-5})</button>`;
+  sc.innerHTML=h;for(let i=0;i<n;i++)drawItem(i);
+  const m=$("#more");if(m)m.onclick=()=>{s.more=1;save();const y=sc.scrollTop;drawAll();sc.scrollTop=y};
+  check()};
+ const check=()=>{const done5=[...Array(Math.min(5,L.length)).keys()].every(i=>s.res[i]&&s.res[i].done);
+  const errs=Object.values(s.res).reduce((a,r)=>a+(r.miss||0),0);
+  next(done5);if(done5&&!s.more&&errs>=2&&L.length>5){const m=$("#more");if(m){m.textContent=`More (${L.length-5}) · recommended`;}}};
+ const drawItem=i=>{const it=L[i],r=s.res[i]||(s.res[i]={}),el=$("#pc"+i),seed=st.seed+i*97+pid.length*13;
+  const head=`<div class="pch"><span>${i+1} / ${L.length}</span><span>${{sort:"🧺 Sort",listen:"🎧 Listen",choose:"✏️ Choose",pic:"🖼 Picture",odd:"🔍 Odd one out",tiles:"🧩 Build it",card:"🃏 Card",trap:"🪤 Trap detector",unit:"📦 Unit"}[it.type]}</span></div>`;
+  const foot=`<div class="pf"><span class="pill ${r.done?(r.miss?"info":"ok"):""}">${r.done?(r.miss?"Got it now":"Correct"):""}</span><button class="why ${r.done?"on":""}">Why?</button></div><div class="whybox"><div>${esc(it.why)}</div><button class="spk2" data-say="${esc(it.why)}">🔊</button></div>`;
+  let body="";
+  const optsHTML=(opts,cls="opts2")=>{const O=shuf(opts,seed);return {O,h:`<div class="${O.length===2?"opts2":O.length===4?"opts4":"opts3"}" style="${O.length===3?"grid-template-rows:repeat(3,48px)":""}">${O.map(o=>{let c="opt";if(r.done&&it.a.includes(o))c+=" ok";else if((r.bad||[]).includes(o))c+=" bad";else if(r.done)c+=" dim";return `<button class="${c}" data-o="${esc(o)}">${esc(o)}</button>`}).join("")}</div>`}};
+  const fill=q=>{const ans=r.done?(r.pick&&it.a.includes(r.pick)?r.pick:it.a[0]):"";return hl(q).replace("___",`<span class="gap">${ans?esc(/^___/.test(q)?cap(ans):ans):"&nbsp;"}</span>`)};
+  if(["choose","listen","pic","card","unit"].includes(it.type)){
+   let top="";if(it.type==="listen")top=clipCard(it.clip);if(it.type==="pic")top=it.img?`<img class="picimg" src="${it.img}">`:`<div class="pic">${emo(it.pic)}</div>`;if(it.type==="unit")top=`<img class="unitimg" src="${it.img}">`;
+   const q=it.type==="card"?`<div class="bigcard">${hl(it.s)}</div>`:`<div class="pq">${fill(it.q)}</div>`;
+   const {h}=optsHTML(it.opts);body=top+q+h;
+  }else if(it.type==="odd"){const C=shuf(it.cards.map((c,k)=>[...c,k]),seed);
+   body=`<div class="pq">${esc(it.q)}</div><div class="oddg">${C.map(c=>`<button class="oddc ${r.done&&c[2]===it.a?"ok":""} ${(r.bad||[]).includes(c[2])?"bad":""}" data-k="${c[2]}"><span>${c[0]}</span>${esc(c[1])}</button>`).join("")}</div>`;
+  }else if(it.type==="sort"){r.placed=r.placed||{};const C=shuf(it.items.map((x,k)=>[...x,k]),seed);
+   body=`<div class="pq">${esc(it.q)}</div><div class="sortw">${C.filter(c=>r.placed[c[3]]===undefined).map(c=>`<button class="chip ${r.sel===c[3]?"sel":""}" data-k="${c[3]}"><span>${emo(c[0])}</span>${esc(c[1])}</button>`).join("")}</div>
+   <div class="crates">${it.bins.map((b,bi)=>`<div class="crate" data-bin="${bi}"><h4>${esc(b)}</h4>${it.items.map((x,k)=>r.placed[k]===bi?`<span class="w" title="${esc(x[1])}">${emo(x[0])}</span>`:"").join("")}</div>`).join("")}</div>`;
+  }else if(it.type==="tiles"){r.seq=r.seq||[];const all=shuf([...it.tiles,...(it.extra||[])].map((t,k)=>[t,k]),seed);
+   body=`<div class="pq">${esc(it.q)}</div><div class="ans">${r.done?it.tiles.map(t=>`<span class="tile">${esc(t)}</span>`).join(""):r.seq.map(k=>`<button class="tile" data-rm="${k}">${esc(all.find(a=>a[1]===k)[0])}</button>`).join("")}</div>
+   <div class="tilesrc">${r.done?"":all.map(a=>`<button class="tile ${r.seq.includes(a[1])?"used":""}" data-k="${a[1]}">${esc(a[0])}</button>`).join("")}</div>${r.done?"":`<button class="opt" id="tc${i}" style="width:100%;margin-top:8px">Check</button>`}`;
+  }else if(it.type==="trap"){const T=it.s.split(" ");
+   body=`<div class="bigcard" style="flex-wrap:wrap">${T.map((w,j)=>{let c="tok tap";if(j===it.w&&(r.found||r.done))c="tok bad";if((r.wt||[]).includes(j))c="tok";return `<span class="${c}" data-t="${j}">${esc(w)}</span>`+(j===it.w&&r.done?`<span class="tok fix">${(r.pick||it.a[0])==="(no word)"?"—":esc(r.pick&&it.a.includes(r.pick)?r.pick:it.a[0])}</span>`:"")}).join(" ")}</div>
+   <div style="${r.found||r.done?"":"opacity:.35;pointer-events:none"}">${optsHTML(it.fix).h}</div>`;
+  }
+  el.innerHTML=head+body+foot;
+  const done=(ok,pick)=>{if(ok){r.done=1;r.pick=pick;sfx.ok()}else{r.miss=(r.miss||0)+1;st.errs[pid]=(st.errs[pid]||0)+1;sfx.bad();if(r.miss>=2){r.done=1}}save();drawItem(i);check();if(r.done&&r.miss>=2)el.querySelector(".whybox").classList.add("on")};
+  el.querySelector(".why").onclick=()=>{const b=el.querySelector(".whybox");const on=!b.classList.contains("on");b.classList.toggle("on",on);if(on)speak(it.why,b.querySelector(".spk2"));else vo.pause()};
+  if(r.done)return;
+  if(["choose","listen","pic","card","unit"].includes(it.type)||(it.type==="trap"&&r.found)){
+   el.querySelectorAll(".opt[data-o]").forEach(b=>b.onclick=()=>{const o=b.dataset.o;if(it.a.includes(o))done(true,o);else{(r.bad=r.bad||[]).push(o);done(false)}})}
+  if(it.type==="odd")el.querySelectorAll(".oddc").forEach(b=>b.onclick=()=>{const k=+b.dataset.k;if(k===it.a)done(true);else{(r.bad=r.bad||[]).push(k);done(false)}});
+  if(it.type==="sort"){el.querySelectorAll(".chip[data-k]").forEach(b=>b.onclick=()=>{sfx.tap();r.sel=+b.dataset.k;drawItem(i)});
+   el.querySelectorAll(".crate").forEach(c=>c.onclick=()=>{if(r.sel===undefined||r.sel===null)return;const k=r.sel,bi=+c.dataset.bin;
+    if(it.items[k][2]===bi){r.placed[k]=bi;r.sel=null;sfx.ok();if(Object.keys(r.placed).length===it.items.length){r.done=1;sfx.win()}save();drawItem(i);check()}
+    else{r.miss=(r.miss||0)+1;st.errs[pid]=(st.errs[pid]||0)+1;r.sel=null;sfx.bad();save();drawItem(i)}})}
+  if(it.type==="tiles"){el.querySelectorAll(".tilesrc .tile").forEach(b=>b.onclick=()=>{sfx.tap();r.seq.push(+b.dataset.k);drawItem(i)});
+   el.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{r.seq=r.seq.filter(k=>k!==+b.dataset.rm);drawItem(i)});
+   const all=[...it.tiles,...(it.extra||[])];
+   $("#tc"+i).onclick=()=>{const said=r.seq.map(k=>all[k]).join(" ");if(said===it.tiles.join(" "))done(true);else{r.seq=[];done(false)}}}
+  if(it.type==="trap"&&!r.found)el.querySelectorAll(".tok[data-t]").forEach(t=>t.onclick=()=>{const j=+t.dataset.t;if(j===it.w){r.found=1;sfx.ok();save();drawItem(i)}else{(r.wt=r.wt||[]).push(j);r.miss=(r.miss||0)+1;sfx.bad();save();drawItem(i)}});
+ };
+ drawAll()}}}
+
+// memory match (teaches units before practice)
+S("p1","pr_p1",pres("p1"));S("p1","pc_p1",practice("p1"));
+S("p2","pr_p2",pres("p2"));S("p2","pc_p2",practice("p2"));
+S("p3","pr_p3",pres("p3"));S("p3","pc_p3",practice("p3"));
+S("p4","pr_p4",pres("p4"));S("p4","pc_p4",practice("p4"));
+S("p5","pr_p5",pres("p5"));
+S("p5","match",{r(){const s=ss("match");
+ if(!s.cards){s.cards=shuf(MATCH.flatMap((m,k)=>[["i",k],["t",k]]),st.seed+7);s.done=[];s.open=[];s.moves=0}
+ task("<b>Match</b> each picture with its words. Tap two cards. Listen when you find a pair!");
+ const draw=()=>{sc.innerHTML=`<div class="meta" style="height:20px">Pairs ${s.done.length/2} / ${MATCH.length} · moves ${s.moves}</div><div class="mem">${s.cards.map((c,j)=>{const open=s.open.includes(j)||s.done.includes(j);return `<button class="mc ${open?"open":""} ${s.done.includes(j)?"done":""}" data-j="${j}">${open?(c[0]==="i"?`<img src="${MATCH[c[1]][0]}">`:esc(MATCH[c[1]][1])):'<span class="q">?</span>'}</button>`}).join("")}</div>`;
+  sc.querySelectorAll(".mc").forEach(b=>b.onclick=()=>{const j=+b.dataset.j;if(s.done.includes(j)||s.open.includes(j)||s.open.length>=2)return;sfx.flip();s.open.push(j);draw();
+   if(s.open.length===2){s.moves++;const [a,b2]=s.open.map(x=>s.cards[x]);
+    if(a[1]===b2[1]&&a[0]!==b2[0]){s.done.push(...s.open);s.open=[];sfx.ok();speak(MATCH[a[1]][1]);save();draw();if(s.done.length===s.cards.length){sfx.win();unlock("p5");fb(`All pairs in ${s.moves} moves!`,"ok")}next(s.done.length===s.cards.length)}
+    else setTimeout(()=>{s.open=[];draw()},900)}});
+  next(s.done.length===s.cards.length)};draw()}});
+S("p5","pc_p5",practice("p5"));
+S("p6","pr_p6",pres("p6"));S("p6","pc_p6",practice("p6"));
+// GAME BREAK
+S("break","game",{r(){const s=ss("game");
+ task(s.done?"<b>Well done!</b> Press Next when you're ready.":"Game! For each word, <b>tap</b> “we count it” or “we don't count it”. 40 seconds. Go fast!");
+ const pool=shuf(["bottle","advice","suitcase","luggage","news","pill","furniture","survivor","equipment","fish","homework","boar","money","tent","information","coin","traffic","knife","research","shell","bread","loaf","weather","wave","evidence","plane","rice","bag","fuel","child"],st.seed+3);
+ const EMO={bottle:"🍾",advice:"💬",suitcase:"🧳",luggage:"🧳🧳",news:"📰",pill:"💊",furniture:"🛋",survivor:"🧍",equipment:"🔧",fish:"🐟",homework:"📚",boar:"🐗",money:"💰",tent:"⛺",information:"ℹ️",coin:"🪙",traffic:"🚗🚗",knife:"🔪",research:"🔬",shell:"🐚",bread:"🍞",loaf:"🍞",weather:"⛅",wave:"🌊",evidence:"🔎",plane:"✈️",rice:"🍚",bag:"👜",fuel:"⛽",child:"🧒"};
+ const draw=(w,t,sc_)=>`<div class="game"><div class="gtop"><span>Score ${sc_}</span><span>${t} s</span></div><div class="gword" style="flex-direction:column"><div style="font-size:44px">${emo(EMO[w]||"")}</div>${w}</div><div class="opts2"><button class="opt" data-a="c">we count it</button><button class="opt" data-a="u">we don't count it</button></div></div>`;
+ if(s.done){sc.innerHTML=`<div class="game"><div class="gtop"><span>Score ${s.score}</span><span>0 s</span></div><div class="gword">🏆 ${s.score} points</div><div class="opts2"><button class="opt" id="again">Play again</button><button class="opt" style="visibility:hidden">.</button></div></div>`;$("#again").onclick=()=>{s.done=0;save();SCR[st.idx].r()};next(true);return}
+ sc.innerHTML=`<div class="game"><div class="gtop"><span>Score 0</span><span>40 s</span></div><div class="gword">Ready?</div><div class="opts2"><button class="opt" id="gs">Start</button><button class="opt" id="gk">Skip game</button></div></div>`;
+ next(false);$("#gk").onclick=()=>{s.done=1;s.score=0;save();go(1)};
+ $("#gs").onclick=()=>{let t=40,score=0,k=0;const tick=()=>{sc.innerHTML=draw(pool[k%pool.length],t,score);
+   sc.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const w=pool[k%pool.length];const ok=tagOf(w)===b.dataset.a||(w==="fish"&&b.dataset.a==="c");score+=ok?1:0;ok?sfx.ok():sfx.bad();fb(ok?"✓ "+w:`✗ ${w}: ${tagOf(w)==="c"?"we count it":"we don't count it"}`,ok?"ok":"bad");k++;tick()})};
+  tick();const iv=setInterval(()=>{t--;if(t<=5&&t>0)tone(880,.05,"triangle",.05);const e=sc.querySelector(".gtop span:last-child");if(e)e.textContent=t+" s";if(t<=0){clearInterval(iv);s.done=1;s.score=score;save();sfx.win();fb(`Time! ${score} points.`,"ok");SCR[st.idx].r()}},1000)}}});
+S("p7","pr_p7",pres("p7"));S("p7","pc_p7",practice("p7"));
+
+// FREER: more than one answer is fine, but it must fit the picture and the pattern
+S("freer","fr",{r(){const s=ss("fr");s.a=s.a||{};
+ task("Look at the camp's supplies. <b>Complete</b> each sentence so it's true for the picture. More than one answer can be right.");
+ const inv=`<div class="inv">${INVENTORY.map(x=>`<div><span>${emo(x[0])}</span>${x[1]}: ${x[2]==="low"?"low":x[2]}</div>`).join("")}</div>`;
+ const draw=()=>{sc.innerHTML=inv+FREER.map((f,i)=>{const r=s.a[i]||{};return `<div class="pc"><div class="frame"><div class="ft">${esc(f.frame).replace("___",'<b>______</b>')}</div>
+  <div class="row" style="margin-top:0"><input type="text" id="f${i}" value="${esc(r.v||"")}" ${r.ok?"disabled":""} enterkeyhint="done"><button class="fbtn ${r.ok?"":"pri"}" data-c="${i}" ${r.ok?"disabled":""}>Check</button></div></div>
+  <div class="pf"><span class="pill ${r.ok?"ok":r.v?"bad":""}">${r.ok?"Fits!":r.v?(r.msg||"Doesn't fit"):""}</span><button class="why ${r.v?"on":""}">Why?</button></div><div class="whybox"><div>${esc(f.why)} Possible: ${esc(f.acc.join(", "))}.</div><button class="spk2" data-say="${esc(f.why)}">🔊</button></div></div>`}).join("");
+  sc.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const i=+b.dataset.c,v=$("#f"+i).value.trim().toLowerCase().replace(/[.!?]/g,"");const f=FREER[i];$("#f"+i).blur();
+   const r=s.a[i]=s.a[i]||{};r.v=v;const w=v.split(/\s+/).pop();
+   if(f.acc.includes(v)||f.acc.includes(w)){r.ok=1;sfx.ok()}else{sfx.bad();const bw=base(w);r.msg=f.acc.includes(bw)||f.acc.includes(plural(bw))?`Check the form: ${f.acc.find(a=>a.startsWith(bw.slice(0,3)))||f.acc[0]}`:"Doesn't fit the picture";st.errs.freer=(st.errs.freer||0)+1}
+   save();const y=sc.scrollTop;draw();sc.scrollTop=y});
+  sc.querySelectorAll(".pc").forEach(pc=>pc.querySelector(".why").onclick=()=>pc.querySelector(".whybox").classList.toggle("on"));
+  next(FREER.filter((_,i)=>s.a[i]&&s.a[i].ok).length>=4)};draw()}});
+
+// CAMP MEETING (AI plays Jack, with voice)
+S("meeting","m1",{r(){const s=ss("m1");s.a=s.a||[];
+ task("Camp meeting! Jack asks you 5 questions. <b>Listen</b>, then <b>answer</b> each one in a full sentence.");
+ const draw=(say)=>{let h=`<div class="chat">`;JACK.forEach((q,i)=>{if(i>s.a.length)return;h+=`<div class="bub ai"><b>Jack:</b> ${esc(q[0])} <button class="spk2" style="width:32px;height:32px;font-size:13px;vertical-align:middle" data-say="${esc(q[0])}" data-who="J">🔊</button></div>`;const a=s.a[i];
+   if(a){const E=check(a);h+=`<div class="bub me">${E.length?markup(a,E).replace(/class="fix"/g,'class="fix" style="color:#7fe0a3"'):esc(a)}</div>`;
+    h+=E.length?`<div class="bub ai">${esc(E[0].why)}</div>`:`<div class="bub ai">${JACK_OK[i]}</div>`;
+    h+=`<div class="bub model">Another way to say it: ${esc(q[1])}</div>`}});
+  h+=`</div>`;if(s.a.length<JACK.length)h+=`<div class="row"><input type="text" id="in" placeholder="Your answer" enterkeyhint="send"><button class="fbtn pri" id="send">Send</button></div>`;
+  sc.innerHTML=h;const i=$("#in");if(i){$("#send").onclick=()=>{const v=i.value.trim();if(v.split(/\s+/).length<4){fb("A full sentence, please (4 words or more).","info");return}
+   i.blur();const E=check(v);if(E.length){st.errs.meeting=(st.errs.meeting||0)+1;st.mist.push(v);sfx.bad()}else sfx.ok();s.a.push(v);save();draw(true);fb(E.length?"Small fix shown in red and green.":"No mistakes found.",E.length?"bad":"ok")};i.onkeydown=e=>{if(e.key==="Enter")$("#send").click()}}
+  sc.scrollTop=sc.scrollHeight;if(say&&s.a.length<JACK.length)speak(JACK[s.a.length][0],null,"J");next(s.a.length>=JACK.length)};draw(true)}});
+
+// YOUR TURN
+S("yourturn","y1",{r(){const s=ss("y1");
+ task("Write about <b>your</b> bag: 4 sentences or more. <b>Use the words below</b> (from your list) and the 4 things in the checklist. Then press <b>Check</b>.");
+ const req=[["much or many",/\b(much|many)\b/i],["a few or a little",/\b(a few|a little)\b/i],["a unit + of (a bottle of …)",/\b(bottles?|pieces?|bags?|cups?|cans?|loa(f|ves)|slices?|bars?|packs?|boxes?|pairs?|tubes?) of\b/i],["a trap word (advice, information, luggage …)",/\b(advice|information|luggage|baggage|furniture|equipment|news|money|homework|knowledge)\b/i]];
+ const draw=()=>{const t=s.t||"";sc.innerHTML=`<div class="chips" style="margin-bottom:12px">${st.words.slice(0,8).map(w=>`<span class="chip" style="display:inline-flex;align-items:center">${esc(w)}</span>`).join("")}</div>
+  <textarea id="ta" placeholder="For my three days, I'm taking ...">${esc(t)}</textarea>
+  <div class="ticks" id="tk"></div><div class="card" id="res" style="min-height:72px;margin-top:8px">${s.res||'<span class="meta">Your checked text will appear here.</span>'}</div>
+  <div class="card"><div class="who">Say it</div><div class="say">Now read your text aloud and record it. Listen back once.</div><div class="rec"><button class="rbtn" id="rb"><i></i></button><button class="pbtn" id="pb" style="visibility:${s.audio?"visible":"hidden"}">▶</button><span class="meta" id="rs">${s.audio?"Recorded. Tap ▶ to listen.":"Tap the red button to record."}</span></div></div>`;
+  const ta=$("#ta");const tk=()=>{s.t=ta.value;save();$("#tk").innerHTML=req.map(r=>`<div class="${r[1].test(ta.value)?"y":"n"}">${r[1].test(ta.value)?"✓":"○"} ${r[0]}</div>`).join("");
+   const n=(ta.value.match(/[.!?](\s|$)/g)||[]).length;if(!s.checked)next(n>=4&&req.every(r=>r[1].test(ta.value)),"Check",checkIt)};ta.oninput=tk;tk();recUI(s)};
+ const checkIt=()=>{$("#ta").blur();const E=check(s.t);s.res=E.length?markup(s.t,E)+`<div class="meta" style="margin-top:8px">${E.map(e=>esc(e.why)).join(" ")}</div>`:esc(s.t)+`<div class="meta" style="margin-top:8px;color:var(--ok)">No mistakes found in this lesson's points.</div>`;
+  if(E.length){st.errs.yourturn=(st.errs.yourturn||0)+1;st.mist.push(s.t);sfx.bad()}else sfx.win();s.checked=1;save();draw();next(true);fb(E.length?"Fix the red words, then check again if you like.":"Great writing!",E.length?"bad":"ok")};
+ draw();if(s.checked)next(true)}});
+let mr=null,chunks=[],blobUrl=null;
+function recUI(s){const rb=$("#rb");rb.onclick=async()=>{if(mr&&mr.state==="recording"){mr.stop();return}
+ try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});mr=new MediaRecorder(stream);chunks=[];mr.ondataavailable=e=>chunks.push(e.data);
+  mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());blobUrl=URL.createObjectURL(new Blob(chunks,{type:mr.mimeType}));s.audio=1;save();rb.classList.remove("on");$("#pb").style.visibility="visible";$("#rs").textContent="Recorded. Tap ▶ to listen."};
+  mr.start();rb.classList.add("on");$("#rs").textContent="Recording … tap again to stop."}catch(e){$("#rs").textContent="The microphone is not available here."}};
+ $("#pb").onclick=()=>{if(blobUrl){au.src=blobUrl;au.play()}}}
+
+// MINI PROJECT (internet + AI)
+S("project","pj",{r(){const s=ss("pj");
+ task("<b>Choose</b> one mini project. Do it now or later today. Then <b>send</b> it to your AI teacher.");
+ const P=[["🛒","Real basket","Open a real online supermarket. Fill a basket for your 3-day trip. Budget: 40 dollars. Then write your list with units and prices: a bag of rice, 2 dollars …","Screenshot of your basket + your list (8 lines)."],
+  ["🎨","Survival poster","Ask an AI image app for a poster: “Island survival kit”. Then write the poster text: 5 lines with how much, how many, a few, a little.","Your poster + the 5 lines."],
+  ["👨‍🍳","AI chef","Tell an AI chat what's in your kitchen. Ask for one recipe. Then rewrite the ingredients with units (a cup of …, two slices of …).","The recipe ingredients in your words."]];
+ sc.innerHTML=P.map((p,i)=>`<div class="pc proj ${s.pick===i?"new":""}" data-p="${i}" style="${s.pick===i?"box-shadow:0 0 0 2px var(--acc)":""}"><div class="pq">${p[0]} ${p[1]}</div><div class="say">${esc(p[2])}</div><div class="meta" style="margin-top:6px">You send: ${esc(p[3])}</div></div>`).join("")+
+  `<div class="card"><div class="who">Send to your AI teacher</div><textarea id="pt" style="height:96px" placeholder="Paste or write your work here">${esc(s.t||"")}</textarea><input type="file" id="pf" accept="image/*" style="margin-top:8px;font-size:13px"><div id="pimg"></div></div>`;
+ sc.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{s.pick=+b.dataset.p;save();sfx.tap();SCR[st.idx].r()});
+ $("#pt").oninput=e=>{s.t=e.target.value;save()};
+ $("#pf").onchange=e=>{const f=e.target.files[0];if(f){$("#pimg").innerHTML=`<img src="${URL.createObjectURL(f)}" style="width:100%;border-radius:10px;margin-top:8px">`}};
+ next(s.pick!==undefined,"Next ›")}});
+
+// CHECK
+S("check","q",{r(){const s=ss("q");if(!s.res){s.res=[];s.k=0}
+ const draw=()=>{fb("");
+  if(s.k>=QUIZ.length){const cats={};QUIZ.forEach((q,i)=>{const c=q[3];cats[c]=cats[c]||[0,0];cats[c][1]++;if(s.res[i]===q[1][q[2]])cats[c][0]++});
+   const tot=QUIZ.filter((q,i)=>s.res[i]===q[1][q[2]]).length;st.quiz={tot,cats};save();if(tot>=10)sfx.win();
+   task(tot>=10?"<b>Passed!</b> Read your result. Then press Next.":"Read your result. Your weak parts go into your after-class work.");
+   sc.innerHTML=`<div class="card"><div class="score">${tot} / ${QUIZ.length}</div><div class="bar"><i style="width:${tot/QUIZ.length*100}%"></i></div></div>`+Object.entries(cats).map(([c,v])=>`<div class="card" style="padding:10px 12px"><div style="display:flex;justify-content:space-between;font-size:13px"><span>${c}</span><span>${v[0]} / ${v[1]}</span></div><div class="bar"><i style="width:${v[0]/v[1]*100}%"></i></div></div>`).join("");
+   next(true);return}
+  const q=QUIZ[s.k];task("<b>Tap</b> the answer. One try only. No help in this part.");const O=shuf(q[1],st.seed+s.k*31);
+  sc.innerHTML=`<div class="item"><div class="cnt"><span>Question ${s.k+1} of ${QUIZ.length}</span><span>Check</span></div><div class="sent"><div>${esc(q[0]).replace("___",'<span class="gap">&nbsp;</span>')}</div></div><div class="note"></div></div><div class="opts2">${O.map(o=>`<button class="opt" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
+  next(false);sc.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{sfx.tap();s.res[s.k]=b.dataset.o;s.k++;save();draw()})};draw()}});
+
+// AFTER CLASS: personal, creative, podcast series
+S("after","hw",{r(){const s=ss("hw");
+ const w=st.words.filter(x=>tagOf(x)!=="?");const w1=w[0]||"water";
+ const weak=st.quiz?Object.entries(st.quiz.cats).filter(([c,v])=>v[0]<v[1]).map(x=>x[0]):[];
+ if(!st.topic){task("Your own podcast continues after every lesson. <b>Choose</b> its topic once. You can change it later.");
+  sc.innerHTML=`<div class="card"><div class="who">🎙 Your podcast</div><div class="say">What is your show about?</div></div><div class="topics">${PODCAST_TOPICS.map(t=>`<button class="chip" data-t="${t}">${t}</button>`).join("")}</div>`;
+  sc.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{st.topic=b.dataset.t;st.episode=(st.episode||2)+1;save();sfx.ok();SCR[st.idx].r()});next(false);return}
+ task("Your work for after class. <b>Do</b> one a day. The podcast is the big one!");
+ const H=[["🎙",`Podcast · ${st.topic} show · Episode ${st.episode}`,`Record 90 seconds (audio or video). Title: “Too much or too many?” Talk about ${st.topic.toLowerCase()} using at least 5 lines from today's board. Your AI teacher sends feedback and makes the cover for this episode.`],
+  ["🕵️","Mission: the missing water",`Sawyer says he didn't steal the water. You're the detective. Write his police report: who had how many bottles, how much water was left, and a piece of advice for the camp. 6 sentences.`],
+  ["📸","Real-life hunt",`Take 5 photos at home or in a shop: things you count and things you don't. Add a caption to each: “a few ${/s$/.test(w1)?w1:plural(base(w1))}…”, “a little …”, “a bag of …”.`],
+  weak.length||st.mist.length?["🎮","Your mistake game",`A mini-game made from your own mistakes today${weak.length?" ("+weak.join(", ")+")":""}. Beat it twice to unlock the next lesson's bonus.`]:["🎧","Song hunt","Find a song with much or many in it. Send the line and a link. Sing the line once (yes, really!)."]];
+ sc.innerHTML=H.map(h=>`<div class="pc proj"><div class="pq">${h[0]} ${esc(h[1])}</div><div class="say">${esc(h[2])}</div></div>`).join("")+`<div class="card"><div class="who">Review</div><div class="say">Short reviews of this lesson come back tomorrow, in 3 days and in 7 days.</div></div>`;
+ next(true,"Finish ✓",()=>{sfx.win();fb("Lesson complete. Well done!","ok");next(false,"Done ✓")})}});
+
+// ---------- navigation ----------
+function go(d){closeBoard();$("#emenu").classList.add("hidden");au.pause();vo.pause();
+ const n=st.idx+d;if(n<0||n>=SCR.length)return;st.idx=n;save();render()}
+function render(){const s=SCR[st.idx];fb("");next(false);sc.scrollTop=0;sc.innerHTML="";$("#showme").classList.remove("on");
+ $("#back").classList.toggle("inv",st.idx===0);rail();s.r()}
+if(Q.has("review")){const d=document.createElement("div");d.className="rv";d.textContent="REVIEW · tap the stop name to jump";document.body.appendChild(d);
+ $("#raillbl").onclick=()=>{const m=$("#emenu");m.innerHTML=`<div class="opts3" style="grid-template-rows:none">${SCR.map((s,i)=>`<button class="opt" data-i="${i}" style="margin-bottom:8px">${i+1}. ${STOPS[stopIdx(s.stop)][1]} · ${s.id}</button>`).join("")}</div>`;m.classList.remove("hidden");
+  m.onclick=e=>{const b=e.target.closest("[data-i]");if(!b)return;m.classList.add("hidden");if(!st.words.length){st.words=["water","phone","bread","t-shirts","money","medicine","bottles of water","a book"];st.picks=st.words.slice(0,3)}st.idx=+b.dataset.i;save();render()}}}
+if(st.gameNow&&st.movedGame!=null){const gi=SCR.findIndex(s=>s.id==="game");if(gi!==st.movedGame){const g=SCR.splice(gi,1)[0];SCR.splice(st.movedGame,0,g)}}
+if(st.idx>=SCR.length)st.idx=0;
+$("#energy").textContent={ok:"😊",tired:"😐",stop:"😴"}[st.energy]||"😊";
+render();
