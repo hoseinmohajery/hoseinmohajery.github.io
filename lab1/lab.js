@@ -31,7 +31,17 @@ function turn(box,inp,opt){return new Promise(res=>{let tries=0;
 
 // ---------- ACTIVITY 1: Sell the useless product ----------
 const SAW={who:"Sawyer",av:"🤠",wrongLines:[{t:"Come again? That didn't sound right, Slick.",id:"s_w1"},{t:"Nope. Say it properly and maybe I'll listen.",id:"s_w2"},{t:"Ha! Try that one more time.",id:"s_w3"}]};
-async function actSell(){let pts=0,deal=0;
+// Language pack (Hossein 2026-12-29: give the learner the language first: words, collocations, sayings, functions)
+const PACK=[["🧺","Words",["a bag of rice","a hole","a leak","a meal","a bowl","a bargain","a deal"]],
+ ["🔗","Word partners",["a real bargain","a fair price","a great deal","plenty of rice","only one small hole","enough for twenty meals"]],
+ ["💬","Sales phrases",["Think of it as…","It's perfect for…","You won't find a better deal.","Trust me, …","Let's make a deal."]],
+ ["📜","Sayings",["One man's trash is another man's treasure.","Every cloud has a silver lining."]],
+ ["🎯","Answer Sawyer",["How much…? → There's a lot of / a little / not much rice.","How many…? → There's only one hole. / There are a few holes.","Ask for something → I want two bottles of water."]]];
+function sellPack(){
+ task("<b>Read</b> the language pack. You can use these words and phrases with Sawyer. Then <b>press</b> Start selling.");
+ st.innerHTML=`<div class="card"><div class="big">📦 Language pack</div><div class="meta">For selling the leaky rice bag</div></div>${PACK.map(g=>`<div class="pack"><div class="ph">${g[0]} ${g[1]}</div><div class="pc">${g[2].map(x=>`<span>${esc(x)}</span>`).join("")}</div></div>`).join("")}`;
+ st.scrollTo(0,0);next(true,"Start selling ›",()=>{sfx.tap();actSell(true)});SKIP=null}
+async function actSell(packSeen){if(!packSeen)return sellPack();let pts=0,deal=0;
  task("<b>Sell</b> this bag of rice with a hole in it to Sawyer. Answer his questions. Short answers or full sentences are both fine. Careful: every mistake makes him less interested.");
  st.innerHTML=`<div class="card"><div class="big">🍚 The leaky rice bag</div><div class="meta">A bag of rice with a hole in it. You want something useful for it.</div><div class="meta" style="margin-top:6px">Sawyer's interest</div><div class="meter"><i id="dm" style="width:10%"></i></div></div><div id="chat"></div><div id="inp"></div>`;next(false,"Finish");
  const box=$("#chat"),inp=$("#inp"),bump=t=>{deal+=t===0?20:t===1?12:6;pts+=t===0?1:0;$("#dm").style.width=Math.min(100,10+deal)+"%"};
@@ -115,7 +125,7 @@ async function actSurv(){const sel=new Set();const CAP=10;
   sysMsg(box,`<div class="score"><div>Survival<b>${Math.min(100,Math.round(surv/max*100))}%</b></div><div>English<b>${r.tries===0?"✓✓":"✓"}</b></div></div>${has("guitar")?"🎸 Bonus: best concert on the island.":""}`,"ok");sfx.win();next(true,"Done ✓",home)}}
 
 // ---------- menu / shell ----------
-const ACTS=[["🤠","Sell the Useless Product","Sell a leaky bag of rice to Sawyer.","Role-play · voice","sell",actSell],["🍽","The World's Worst Restaurant","Design the menu. Then face the critic.","Maker · role-play","rest",actRest],["🎒","Survival Challenge","10 kilos. Three days. Choose and explain.","Decision board · radio","surv",actSurv]];
+const ACTS=[["🤠","Sell the Useless Product","Learn the sales language. Then sell a leaky bag of rice to Sawyer.","Role-play · voice","sell",actSell],["🍽","The World's Worst Restaurant","Design the menu. Then face the critic.","Maker · role-play","rest",actRest],["🎒","Survival Challenge","10 kilos. Three days. Choose and explain.","Decision board · radio","surv",actSurv]];
 function home(){vo.pause();task("<b>Choose</b> an activity. Each one uses today's lesson: countable and uncountable.");
  st.innerHTML=ACTS.map((a,i)=>`<button class="act" data-a="${i}"><div class="em">${a[0]}</div><div><div style="font-weight:700">${a[1]}</div><div class="meta">${a[2]}</div><div class="tag">${a[3]}</div></div></button>`).join("")+`<div class="meta" style="margin-top:8px">Prototype: the characters' replies follow fixed rules here. In the app, the AI answers live.</div>`;
  st.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{sfx.tap();ACTS[+b.dataset.a][5]()});next(false,"Next ›");$("#back").onclick=home}

@@ -59,3 +59,7 @@ b.f{color:var(--ok)}
 .slot label{font-size:13px;color:var(--ink2);display:block;margin-bottom:4px}
 .score{display:flex;gap:8px}.score div{flex:1;background:#fff;border-radius:var(--r);padding:8px;text-align:center}
 .score b{display:block;font-size:20px}
+.pack{background:var(--card);border-radius:var(--r);padding:10px 12px;margin-bottom:10px}
+.pack .ph{font-weight:700;margin-bottom:6px}
+.pack .pc{display:flex;flex-wrap:wrap;gap:6px}
+.pack .pc span{background:#fff;border-radius:8px;padding:4px 8px;font-size:15px}
