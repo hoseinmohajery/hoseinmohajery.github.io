@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Station v3 · Countable & Uncountable · B</title>
+<link rel="stylesheet" href="station.css?v=3">
+</head><body>
+<div id="app">
+ <header id="hd">
+  <div class="brand"><b>Station</b><span>Countable &amp; Uncountable · B</span></div>
+  <div style="display:flex;gap:8px"><button id="skip" class="ibtn" aria-label="Skip (test only)" title="Skip (test only)">⏭</button><button id="energy" class="ibtn" aria-label="How do you feel?">😊</button></div>
+ </header>
+ <nav id="rail"><div id="segs"></div><div id="raillbl"></div></nav>
+ <section id="task"><div class="tlbl">👉 YOUR TASK</div><div id="ttext"></div></section>
+ <main id="stage"><div id="sc"></div>
+  <div id="board" class="sheet hidden"><div id="bd"></div></div>
+  <div id="emenu" class="sheet hidden"></div>
+ </main>
+ <div id="fb"><div id="fbt"></div><button id="showme" class="sbtn">Show me</button></div>
+ <footer id="ft">
+  <button id="back" class="fbtn">‹ Back</button>
+  <button id="boardbtn" class="fbtn mid">Board</button>
+  <button id="next" class="fbtn pri">Next ›</button>
+ </footer>
+</div>
+<audio id="au" preload="none"></audio><audio id="vo" preload="none"></audio>
+<script src="lesson.js?v=3"></script>
+<script src="acts_data.js?v=3"></script>
+<script src="checker.js?v=3"></script>
+<script src="acts.js?v=3"></script>
+<script src="station.js?v=3"></script>
+</body></html>
