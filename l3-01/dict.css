@@ -1,0 +1,11 @@
+/* Station dictionary popup (pairs with dict.js). Sizes: 20 / 16 / 13 */
+#app{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#app input,#app textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.dpop{position:fixed;z-index:60;max-width:280px;min-width:160px;background:#111214;color:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.28);animation:dpin .12s ease-out}
+.dpop::after{content:"";position:absolute;left:calc(var(--ax,50%) - 7px);bottom:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#111214}
+.dpop.below::after{bottom:auto;top:-7px;border:7px solid transparent;border-top:0;border-bottom-color:#111214}
+.dpop .dw{font-size:20px;line-height:1.25}.dpop .dw i{font-size:13px;font-style:normal;color:#f9a66c;margin-left:4px}
+.dpop .dd{font-size:16px;line-height:1.35;margin-top:4px}
+.dpop .dd.dn{color:#c6c6c9}
+.dpop .de{font-size:13px;line-height:1.35;margin-top:6px;color:#c6c6c9;font-style:italic}
+@keyframes dpin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
