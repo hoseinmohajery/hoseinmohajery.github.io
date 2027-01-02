@@ -1,0 +1,15 @@
+/* Practice unit: menu cards + voice gate (on top of station.css) */
+.uback{display:flex;align-items:center;height:44px;padding:0 12px;margin-bottom:4px;border-radius:var(--r);background:var(--card);color:var(--ink);font-weight:700;text-decoration:none;font-size:15px}
+.ucard{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:10px;width:100%;min-height:72px;margin-bottom:8px;padding:10px 12px;border-radius:var(--r);background:#fff;text-align:left;font-size:15px;color:var(--ink)}
+.ucard.lock{opacity:.45;pointer-events:none}
+.uico{font-size:26px;text-align:center}
+.ubody{display:flex;flex-direction:column;gap:2px;min-width:0}.ubody b{font-size:15px;line-height:1.25}
+.umeta{font-size:13px;color:var(--ink2)}
+.uright{display:flex;flex-direction:column;align-items:flex-end;gap:3px;max-width:104px;text-align:right}
+.ust{font-size:13px;color:var(--ink3);white-space:nowrap}.ust.go{color:var(--acc);font-weight:700}.ust.ok{color:var(--ink);font-weight:700;font-size:15px}
+.udue{font-size:12px;color:var(--ink2)}.udue.now{color:var(--acc);font-weight:700}
+body.umenu #next{visibility:hidden}
+/* wait for the voice: answer controls are locked while an AI line plays */
+body.vbusy #sc .opt,body.vbusy #sc .chip,body.vbusy #sc input,body.vbusy #sc textarea,body.vbusy #sc .row button,body.vbusy #sc .oddc,body.vbusy #sc .tok,body.vbusy #sc .mc,body.vbusy #sc .tile,body.vbusy #sc .more,body.vbusy #next{pointer-events:none}
+body.vbusy #next{opacity:.35}
+body.vbusy .brand span::after{content:" · 🔊 listen first"}
